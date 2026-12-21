@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Executive decision — 2026-10-24
 
 **Decision: validate first. Do not build, do not pivot, do not launch.**

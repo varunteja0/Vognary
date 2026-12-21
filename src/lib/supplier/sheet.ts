@@ -1,4 +1,4 @@
-export const SHEET_LIMITS = { rows: 20_000, columns: 100, cellChars: 10_000, headerSearch: 20 } as const;
+export const SHEET_LIMITS = { rows: 20_000, columns: 100, cellChars: 10_000, headerSearch: 40 } as const;
 
 export type SheetErrorCode = "EMPTY" | "TOO_MANY_ROWS" | "TOO_MANY_COLUMNS" | "CELL_TOO_LONG" | "NO_HEADER" | "UNCLOSED_QUOTE";
 
@@ -92,7 +92,8 @@ function parseRecords(input: string): string[][] {
 }
 
 const NUMBERISH = /^[-+(]?\s*(?:₹|rs\.?|inr)?\s*[\d,.]+\)?$|^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}/i;
-const isBlank = (cells: string[]) => cells.every(c => c === "");
+/** Rows of only dashes or asterisks are separators, as in bank statements. */
+const isBlank = (cells: string[]) => cells.every(c => c === "" || !/[\p{L}\p{N}]/u.test(c));
 const labelScore = (cells: string[]) => cells.filter(c => c !== "" && !NUMBERISH.test(c)).length;
 
 /** Builds a sheet from already-split records (CSV parser output or spreadsheet cells). */

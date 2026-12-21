@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Competitive landscape — sources inspected 2026-10-24
 
 Labels used in the matrix:

@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Metrics and economics
 
 Numbers below are arithmetic on stated assumptions. They are not a forecast. A blank means this review did not measure it.

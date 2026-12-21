@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { HandCoins } from "lucide-react";
-import { formatRupees, type Finding } from "@/lib/supplier/leak-check";
+import { formatRupees } from "@/lib/supplier/format";
+import type { Finding } from "@/lib/supplier/leak-check";
 import type { Ctx } from "./store";
 import { casesByFinding, FindingCard, useCaseOpener, useT } from "./ui";
 import s from "./protect.module.css";

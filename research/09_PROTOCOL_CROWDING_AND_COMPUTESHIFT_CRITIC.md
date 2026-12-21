@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Critic verdict: "Investigate ComputeShift before the machine-money trust protocol" (2026-10-25)
 
 Trigger: founder pasted an external AI's comparative verdict recommending (a) treating the trust-protocol thesis as weakened by emerging standards (AP2→FIDO, Visa TAP, Stripe/Tempo MPP), and (b) investigating "ComputeShift" (results-bounded compute delivery: cost/deadline/reliability SLA per job). This file records verification and the pre-committed decision rules. It does not amend the Gate Contract (03) — the wedge and G1/G2 are unchanged.

@@ -18,11 +18,11 @@ test("sample files show cited findings and a safe CSV", async ({ page }) => {
   await page.getByRole("button", { name: "Try with sample files" }).click();
 
   const verdict = page.getByRole("heading", { level: 1 });
-  await expect(verdict).toHaveText("₹1,75,000 looks missing.");
+  await expect(verdict).toHaveText("₹1,70,000 looks missing.");
   await expect(verdict).toBeFocused();
   await expect(page.getByRole("note")).toContainText("Sample files");
 
-  const unpaid = page.getByRole("article").filter({ hasText: "MA-104" });
+  const unpaid = page.getByRole("article").filter({ hasText: "MA-104" }).filter({ hasText: "Not paid after the due date" });
   await unpaid.getByText(/^See proof/).click();
   await expect(unpaid.getByRole("listitem")).toContainText("sample-sales-register.csv · row");
   await expect(unpaid.getByRole("definition").filter({ hasText: "1,40,000.00" })).toBeVisible();
@@ -35,7 +35,7 @@ test("sample files show cited findings and a safe CSV", async ({ page }) => {
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download findings" }).click()]);
   const csv = await readFile(await download.path(), "utf8");
   expect(csv).toContain("Amount (INR)");
-  expect(csv).toContain("140000.00");
+  expect(csv).toContain("135000.00");
   expect(csv.split("\r\n").every(line => !/^[=+\-@]/.test(line))).toBe(true);
   await expectAccessibleAndContained(page);
 });

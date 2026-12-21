@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Decision log
 
 This log is the anti-pivot. A new direction is not adopted because it is interesting. It is reconsidered only when a dated kill condition fires, or when the founder writes a new entry that cites evidence of the kind named here.

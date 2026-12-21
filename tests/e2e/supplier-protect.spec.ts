@@ -51,7 +51,7 @@ test("a supplier finds a short payment, chases it and records the buyer's answer
 
   await page.getByRole("button", { name: "Try with sample files" }).click();
   await expect(page.getByRole("status")).toContainText("Sample files saved");
-  await expect(title).toHaveText("₹1,75,000 is missing.");
+  await expect(title).toHaveText("₹1,70,000 is missing.");
   await expectAccessibleAndContained(page);
 
   await page.getByRole("button", { name: "Chase this" }).click();

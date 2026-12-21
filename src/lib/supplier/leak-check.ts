@@ -1,4 +1,8 @@
 import { digitsKey, invoiceKey, type LeakRecord, type RecordKind, type SourceRef } from "./leak-import";
+import { maxWithholding, withholdingRule } from "./tax-rules";
+import { buyerKey, CATEGORY_WORDS, formatDay, formatPercent, formatRupees } from "./format";
+
+export { buyerKey, CATEGORY_WORDS, formatDay, formatPercent, formatRupees };
 
 const ZERO = BigInt(0);
 const HUNDRED = BigInt(100);
@@ -15,9 +19,16 @@ export type FindingType =
   | "cut-over-terms"
   | "cut-not-allowed"
   | "overpaid"
+  | "tax-check"
   | "unmatched";
 export type Tone = "red" | "yellow";
-export type InvoiceStatus = "missing" | "check" | "waiting" | "paid-right";
+/** "no-data": the gap may be real, but the files cannot prove it yet. Never counted as missing money. */
+export type InvoiceStatus = "missing" | "check" | "no-data" | "waiting" | "paid-right";
+/** How a record reached an invoice when it did not quote the invoice number itself. */
+export type LinkMethod = "po" | "grn" | "narration" | "amount" | "digits";
+export type InvoiceLink = { method: LinkMethod; kind: RecordKind; amount: bigint; source: SourceRef };
+/** Why an overdue gap is unverified: no payment file reaches the due date, or a credit we could not link may cover it. */
+export type PendingReason = "no-payments" | "unlinked";
 
 /** What a buyer may cut, agreed in writing. "none" means the buyer may not cut for this reason at all. */
 export type Allowance = { kind: "percent"; basisPoints: number } | { kind: "none" };
@@ -51,6 +62,12 @@ export type FindingFacts = {
   dueDate?: string;
   reason?: string;
   note?: string;
+  law?: string;
+  section?: string;
+  /** Payments or cuts we could not link that may cover part of this gap. */
+  unlinked?: bigint;
+  /** Invoice numbers an unlinked record could belong to, joined for display. */
+  candidates?: string;
 };
 
 export type Finding = {
@@ -85,6 +102,8 @@ export type InvoiceSummary = {
   cut: bigint;
   open: bigint;
   status: InvoiceStatus;
+  pending: PendingReason | null;
+  links: InvoiceLink[];
 };
 
 export type LeakTotals = {
@@ -96,6 +115,8 @@ export type LeakTotals = {
   cut: bigint;
   tax: bigint;
   waiting: bigint;
+  /** Overdue gaps the files cannot prove yet. Not missing, not settled. */
+  unverified: bigint;
   red: bigint;
   yellow: bigint;
   unmatchedCut: bigint;
@@ -114,6 +135,10 @@ export type LeakReport = {
   buyers: BuyerSummary[];
   causes: CauseSummary[];
   numberOnlyMatches: number;
+  /** Records linked through a PO, GRN, bank narration or a unique amount match. */
+  inferredLinks: number;
+  /** How far the payment records reach. With no dates at all, they are taken as current on asOf. */
+  coverage: { paymentsThrough: string | null; datesMissing: boolean };
 };
 
 const CATEGORY_RULES: [CutCategory, RegExp][] = [
@@ -135,16 +160,10 @@ export function categorize(reason: string | null): { category: CutCategory; reve
   return { category: match ? match[0] : "other", reversal };
 }
 
-/** One spelling per buyer, so "Fixture Mart Pvt. Ltd" and "FIXTURE MART PVT LTD" share terms. */
-export const buyerKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 const ALLOWANCE_CATEGORIES: readonly AllowanceCategory[] = ["penalty", "promotion", "price", "damage", "return", "other"];
 export const allowanceCategories = ALLOWANCE_CATEGORIES;
 
-/** "2%" or "1.25%" from basis points. */
-export function formatPercent(basisPoints: number): string {
-  return `${(basisPoints / 100).toFixed(2).replace(/\.?0+$/, "")}%`;
-}
 
 function facts(values: { [K in keyof FindingFacts]?: FindingFacts[K] | null }): FindingFacts {
   const out: Record<string, unknown> = {};
@@ -152,20 +171,7 @@ function facts(values: { [K in keyof FindingFacts]?: FindingFacts[K] | null }): 
   return out as FindingFacts;
 }
 
-/** ₹ with Indian digit grouping, from exact paise. */
-export function formatRupees(paise: bigint): string {
-  const negative = paise < ZERO;
-  const abs = negative ? -paise : paise;
-  const rupees = new Intl.NumberFormat("en-IN").format(abs / HUNDRED);
-  const rest = abs % HUNDRED;
-  return `${negative ? "−" : ""}₹${rupees}${rest === ZERO ? "" : `.${rest.toString().padStart(2, "0")}`}`;
-}
 
-/** "12 Nov 2026" from an ISO calendar day. */
-export function formatDay(iso: string): string {
-  const [year, month, day] = iso.split("-").map(Number);
-  return `${day} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][month - 1]} ${year}`;
-}
 
 const DAY = 86_400_000;
 const toDays = (iso: string) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / DAY;
@@ -178,16 +184,6 @@ const bySource = (a: SourceRef, b: SourceRef) =>
 const byRecord = (a: LeakRecord, b: LeakRecord) => bySource(a.source, b.source);
 const earliest = (dates: (string | null)[]) => dates.filter((d): d is string => d !== null).sort()[0] ?? null;
 
-export const CATEGORY_WORDS: Record<CutCategory, string> = {
-  tax: "Tax withheld",
-  penalty: "Penalty",
-  shortage: "Shortage",
-  damage: "Damage",
-  return: "Return",
-  price: "Price difference",
-  promotion: "Promotion or scheme",
-  other: "Cut with unclear reason",
-};
 
 const CHECK_ACTIONS: Record<CutCategory, string> = {
   tax: "",
@@ -201,74 +197,291 @@ const CHECK_ACTIONS: Record<CutCategory, string> = {
 };
 
 type Cut = LeakRecord & { category: CutCategory; reversal: boolean };
-type Bucket = { key: string; lines: LeakRecord[]; receipts: LeakRecord[]; cuts: Cut[]; payments: LeakRecord[] };
+type Bucket = { key: string; lines: LeakRecord[]; receipts: LeakRecord[]; cuts: Cut[]; payments: LeakRecord[]; links: InvoiceLink[] };
+type Loose = { record: LeakRecord; candidates: string[] };
+
+/** Buyer name without "Pvt Ltd" and similar endings, so bank narrations and remittance files match invoice buyers. */
+export const partyKey = (name: string) => buyerKey(name).replace(/(?:private|pvt)?(?:limited|ltd)$|llp$/, "");
+
+const MENTION_WINDOW = 4;
+const SUBSET_POOL_LIMIT = 40;
+const SUBSET_NODE_BUDGET = 200_000;
+const SUBSET_SOLUTION_LIMIT = 50;
+const signedCut = (cut: Cut) => (cut.reversal ? -cut.amount : cut.amount);
+const byDate = (a: LeakRecord, b: LeakRecord) => ((a.date ?? "") < (b.date ?? "") ? -1 : (a.date ?? "") > (b.date ?? "") ? 1 : byRecord(a, b));
+const later = (a: string | null, b: string | null) => (a === null ? b : b === null || a > b ? a : b);
+
+function listInvoices(numbers: string[]): string {
+  return numbers.length <= 4 ? numbers.join(", ") : `${numbers.slice(0, 4).join(", ")} and ${numbers.length - 4} more`;
+}
 
 /**
  * Checks what was billed against what the buyer received, cut and paid.
  * Deterministic: the same records and settings always give the same report, in any input order.
+ * Red means the files prove money is missing. Anything the files cannot settle stays yellow or unverified.
  */
 export function runLeakCheck(records: readonly LeakRecord[], settings: LeakSettings): LeakReport {
   const tolerance = settings.tolerancePaise ?? HUNDRED;
   const today = toDays(settings.asOf);
   const sorted = [...records].sort(byRecord);
 
+  // 1. Invoices, and the other numbers they are known by.
   const buckets = new Map<string, Bucket>();
   const byDigits = new Map<string, string[]>();
+  const poAlias = new Map<string, Set<string>>();
+  const grnAlias = new Map<string, Set<string>>();
+  const alias = (map: Map<string, Set<string>>, text: string | null, key: string) => {
+    if (!text) return;
+    const k = invoiceKey(text);
+    const d = digitsKey(text);
+    for (const id of [k && k !== key ? `k:${k}` : "", d.length >= 3 ? `d:${d}` : ""]) {
+      if (!id) continue;
+      const set = map.get(id) ?? new Set<string>();
+      set.add(key);
+      map.set(id, set);
+    }
+  };
   for (const record of sorted) {
     if (record.kind !== "invoice") continue;
     const key = invoiceKey(record.invoiceNo);
     let bucket = buckets.get(key);
     if (!bucket) {
-      bucket = { key, lines: [], receipts: [], cuts: [], payments: [] };
+      bucket = { key, lines: [], receipts: [], cuts: [], payments: [], links: [] };
       buckets.set(key, bucket);
       const digits = digitsKey(record.invoiceNo);
       if (digits) byDigits.set(digits, [...(byDigits.get(digits) ?? []), key]);
     }
     bucket.lines.push(record);
+    alias(poAlias, record.ref, key);
   }
+  const keys = [...buckets.keys()].sort();
+  const info = new Map(keys.map(key => {
+    const lines = buckets.get(key)!.lines;
+    const buyer = lines.find(l => l.buyer)?.buyer ?? null;
+    return [key, {
+      invoiceNo: lines[0].invoiceNo,
+      buyer,
+      party: buyer ? partyKey(buyer) : null,
+      date: earliest(lines.map(l => l.date)) ?? settings.asOf,
+      billed: sum(lines.map(l => l.amount)),
+    }];
+  }));
+  const parties = [...new Set([...info.values()].map(i => i.party).filter((p): p is string => !!p && p.length >= 4))];
 
-  const unmatched: LeakRecord[] = [];
-  let numberOnlyMatches = 0;
-  for (const record of sorted) {
-    if (record.kind === "invoice") continue;
-    let bucket = buckets.get(invoiceKey(record.invoiceNo));
-    if (!bucket) {
-      const candidates = byDigits.get(digitsKey(record.invoiceNo)) ?? [];
-      if (digitsKey(record.invoiceNo) && candidates.length === 1) {
-        bucket = buckets.get(candidates[0]);
-        numberOnlyMatches++;
+  const resolve = (text: string, allowDigits: boolean): { keys: string[]; method: LinkMethod | "invoice" } | null => {
+    const k = invoiceKey(text);
+    if (!k) return null;
+    if (buckets.has(k)) return { keys: [k], method: "invoice" };
+    const po = poAlias.get(`k:${k}`);
+    if (po) return { keys: [...po].sort(), method: "po" };
+    const grn = grnAlias.get(`k:${k}`);
+    if (grn) return { keys: [...grn].sort(), method: "grn" };
+    if (!allowDigits) return null;
+    const d = digitsKey(text);
+    if (d.length < 3) return null;
+    const own = byDigits.get(d);
+    if (own) return { keys: [...own].sort(), method: "digits" };
+    const poDigits = poAlias.get(`d:${d}`);
+    if (poDigits) return { keys: [...poDigits].sort(), method: "po" };
+    const grnDigits = grnAlias.get(`d:${d}`);
+    if (grnDigits) return { keys: [...grnDigits].sort(), method: "grn" };
+    return null;
+  };
+
+  /** Invoices a record names somewhere in its number, reference or narration. */
+  const mentions = (record: LeakRecord): string[] => {
+    const parts = [record.invoiceNo, record.ref, record.reason].filter(Boolean).join(" ").split(/[^A-Za-z0-9]+/).filter(Boolean);
+    const found = new Set<string>();
+    for (let i = 0; i < parts.length; i++) {
+      let joined = "";
+      for (let j = i; j < Math.min(parts.length, i + MENTION_WINDOW); j++) {
+        joined += parts[j].toUpperCase();
+        if (joined.length < 3 || !/\d/.test(joined)) continue;
+        if (buckets.has(joined)) found.add(joined);
+        const po = poAlias.get(`k:${joined}`);
+        if (po?.size === 1) found.add([...po][0]);
+      }
+      if (/^\d{4,}$/.test(parts[i])) {
+        const own = byDigits.get(digitsKey(parts[i]));
+        if (own?.length === 1) found.add(own[0]);
       }
     }
-    if (!bucket) { if (record.kind !== "receipt") unmatched.push(record); continue; }
-    if (record.kind === "receipt") bucket.receipts.push(record);
-    else if (record.kind === "payment") bucket.payments.push(record);
-    else bucket.cuts.push({ ...record, ...categorize(record.reason) });
+    return [...found].sort();
+  };
+
+  const partiesOf = (record: LeakRecord): string[] | null => {
+    if (record.buyer) {
+      const party = partyKey(record.buyer);
+      return party ? [party] : null;
+    }
+    if (record.kind !== "payment") return null;
+    const text = buyerKey([record.invoiceNo, record.ref, record.reason].filter(Boolean).join(" "));
+    const hits = parties.filter(party => text.includes(party));
+    return hits.length ? hits : null;
+  };
+  const notAfter = (key: string, day: string | null) => day === null || info.get(key)!.date <= day;
+  const partyKeys = (record: LeakRecord) => {
+    const named = partiesOf(record);
+    return named ? keys.filter(key => named.includes(info.get(key)!.party ?? "") && notAfter(key, record.date)) : null;
+  };
+
+  // 2. Link every other record to its invoice.
+  let numberOnlyMatches = 0;
+  let inferredLinks = 0;
+  const loose: Loose[] = [];
+  const loosePayments: { record: LeakRecord; within: string[] | null }[] = [];
+  const looseCuts: LeakRecord[] = [];
+  const link = (record: LeakRecord, key: string, method: LinkMethod | "invoice", amount = record.amount) => {
+    const bucket = buckets.get(key)!;
+    const part = amount === record.amount ? record : { ...record, amount };
+    if (record.kind === "receipt") {
+      bucket.receipts.push(part);
+      alias(grnAlias, record.ref, key);
+    } else if (record.kind === "payment") bucket.payments.push(part);
+    else bucket.cuts.push({ ...part, ...categorize(record.reason) });
+    if (method !== "invoice") bucket.links.push({ method, kind: record.kind, amount, source: record.source });
+  };
+  const counted = (method: LinkMethod | "invoice") => {
+    if (method === "digits") numberOnlyMatches++;
+    else if (method !== "invoice") inferredLinks++;
+  };
+  for (const record of sorted) {
+    if (record.kind === "invoice") continue;
+    const hit = resolve(record.invoiceNo, true) ?? (record.ref ? resolve(record.ref, false) : null);
+    if (hit?.keys.length === 1) {
+      link(record, hit.keys[0], hit.method);
+      counted(hit.method);
+    } else if (record.kind === "receipt") continue;
+    else if (record.kind === "payment") loosePayments.push({ record, within: hit ? hit.keys : null });
+    else if (hit) loose.push({ record, candidates: hit.keys });
+    else looseCuts.push(record);
   }
+
+  for (const record of looseCuts) {
+    const found = mentions(record);
+    if (found.length === 1) {
+      link(record, found[0], "narration");
+      inferredLinks++;
+    } else loose.push({ record, candidates: found.length ? found : partyKeys(record) ?? [] });
+  }
+
+  // 3. Payments that name no single invoice: split them only when the amount leaves exactly one answer.
+  const remaining = (key: string) => {
+    const bucket = buckets.get(key)!;
+    return info.get(key)!.billed - sum(bucket.payments.map(p => p.amount)) - sum(bucket.cuts.map(signedCut));
+  };
+  const room = (key: string, rem: bigint) => maxWithholding(rem, info.get(key)!.date);
+  const allocate = (record: LeakRecord, chosen: string[], method: LinkMethod) => {
+    const rems = chosen.map(remaining);
+    const total = sum(rems);
+    const taxRoom = sum(chosen.map((key, i) => room(key, rems[i])));
+    if (record.amount > total + tolerance || record.amount < total - taxRoom - tolerance) return false;
+    const shortfall = total - record.amount;
+    let left = record.amount;
+    chosen.forEach((key, i) => {
+      const share = i === chosen.length - 1 ? left : rems[i] - (shortfall > ZERO ? (shortfall * rems[i]) / total : ZERO);
+      left -= share;
+      link(record, key, method, share);
+    });
+    return true;
+  };
+  const subsets = (pool: string[], amount: bigint): { solutions: string[][]; complete: boolean } => {
+    const items = pool.map(key => {
+      const rem = remaining(key);
+      return { key, rem, net: rem - room(key, rem) };
+    }).sort((a, b) => (a.rem > b.rem ? -1 : a.rem < b.rem ? 1 : a.key < b.key ? -1 : 1));
+    if (items.length > SUBSET_POOL_LIMIT) return { solutions: [], complete: false };
+    const reach: bigint[] = new Array(items.length + 1).fill(ZERO);
+    for (let i = items.length - 1; i >= 0; i--) reach[i] = reach[i + 1] + items[i].rem;
+    const solutions: string[][] = [];
+    const chosen: string[] = [];
+    let nodes = 0;
+    let complete = true;
+    const walk = (from: number, total: bigint, net: bigint) => {
+      if (!complete) return;
+      if (++nodes > SUBSET_NODE_BUDGET) { complete = false; return; }
+      if (chosen.length && amount <= total + tolerance && amount >= net - tolerance) {
+        solutions.push([...chosen].sort());
+        if (solutions.length > SUBSET_SOLUTION_LIMIT) { complete = false; return; }
+      }
+      for (let j = from; j < items.length; j++) {
+        if (total + reach[j] + tolerance < amount) break;
+        if (net + items[j].net - tolerance > amount) continue;
+        chosen.push(items[j].key);
+        walk(j + 1, total + items[j].rem, net + items[j].net);
+        chosen.pop();
+      }
+    };
+    walk(0, ZERO, ZERO);
+    return { solutions, complete };
+  };
+  for (const { record, within } of [...loosePayments].sort((a, b) => byDate(a.record, b.record))) {
+    if (!within) {
+      const found = mentions(record);
+      if (found.length === 1) {
+        link(record, found[0], "narration");
+        inferredLinks++;
+        continue;
+      }
+      if (found.length > 1) {
+        if (allocate(record, found, "narration")) inferredLinks++;
+        else loose.push({ record, candidates: found });
+        continue;
+      }
+    }
+    const scope = within ?? partyKeys(record) ?? keys;
+    const pool = scope.filter(key => remaining(key) > tolerance && notAfter(key, record.date));
+    const { solutions, complete } = subsets(pool, record.amount);
+    if (complete && solutions.length === 1 && allocate(record, solutions[0], "amount")) {
+      inferredLinks++;
+      continue;
+    }
+    const union = [...new Set(solutions.flat())].sort();
+    loose.push({ record, candidates: union.length ? union : within ?? partyKeys(record) ?? [] });
+  }
+
+  // 4. Credits we could not link lower what an invoice can provably be missing, never below zero.
+  const shield = new Map<string, bigint>();
+  for (const { record, candidates } of loose) for (const key of candidates) shield.set(key, (shield.get(key) ?? ZERO) + record.amount);
+
+  let globalThrough: string | null = null;
+  const partyThrough = new Map<string, string>();
+  let paymentsThrough: string | null = null;
+  const payments = sorted.filter(record => record.kind === "payment");
+  const datesMissing = payments.length > 0 && payments.every(record => !record.date);
+  for (const record of payments) {
+    const date = datesMissing ? settings.asOf : record.date;
+    if (!date) continue;
+    paymentsThrough = later(paymentsThrough, date);
+    const party = record.buyer ? partyKey(record.buyer) : "";
+    if (party) partyThrough.set(party, later(partyThrough.get(party) ?? null, date)!);
+    else globalThrough = later(globalThrough, date);
+  }
+  const coveredThrough = (party: string | null) => (party ? later(globalThrough, partyThrough.get(party) ?? null) : paymentsThrough);
 
   const findings: Finding[] = [];
   const invoices: InvoiceSummary[] = [];
   let taxTotal = ZERO;
   let waitingTotal = ZERO;
+  let unverifiedTotal = ZERO;
 
-  for (const bucket of [...buckets.values()].sort((a, b) => (a.key < b.key ? -1 : 1))) {
-    const first = bucket.lines[0];
-    const invoiceNo = first.invoiceNo;
-    const buyer = bucket.lines.find(l => l.buyer)?.buyer ?? null;
+  for (const key of keys) {
+    const bucket = buckets.get(key)!;
+    const { invoiceNo, buyer, party, date, billed } = info.get(key)!;
     const place = [...bucket.lines, ...bucket.receipts, ...bucket.cuts].find(r => r.place)?.place ?? null;
     const terms = buyer ? settings.buyerTerms?.[buyerKey(buyer)] : undefined;
     const window = terms?.disputeWindowDays !== undefined ? terms.disputeWindowDays : settings.disputeWindowDays;
-    const date = earliest(bucket.lines.map(l => l.date)) ?? settings.asOf;
     const dueDate = addDays(date, terms?.paymentTermsDays ?? settings.paymentTermsDays);
     const overdue = today > toDays(dueDate);
-    const billed = sum(bucket.lines.map(l => l.amount));
     const received = bucket.receipts.length ? sum(bucket.receipts.map(r => r.amount)) : null;
     const paid = sum(bucket.payments.map(p => p.amount));
-    const cutSigned = sum(bucket.cuts.map(c => (c.reversal ? -c.amount : c.amount)));
+    const cutSigned = sum(bucket.cuts.map(signedCut));
     const open = billed - paid - cutSigned;
     const lineSources = bucket.lines.map(l => l.source);
     const receiptSources = bucket.receipts.map(r => r.source);
     const paymentSources = bucket.payments.map(p => p.source);
     const firstPayment = earliest(bucket.payments.map(p => p.date));
+    const rule = withholdingRule(date);
     const own: Finding[] = [];
 
     const add = (f: Omit<Finding, "id" | "invoiceNo" | "buyer" | "place" | "daysLeft" | "daysLate"> & { daysLate?: number | null }, idSuffix = "") => {
@@ -280,14 +493,14 @@ export function runLeakCheck(records: readonly LeakRecord[], settings: LeakSetti
         place,
         daysLate: f.daysLate ?? null,
         daysLeft: f.deadline ? toDays(f.deadline) - today : null,
-        sources: [...f.sources].sort(bySource),
+        sources: [...new Map(f.sources.map(source => [`${source.kind}|${source.file}|${source.line}`, source])).values()].sort(bySource),
       });
     };
     const deadlineFrom = (day: string | null) => (window === null || day === null ? null : addDays(day, window));
 
     const kept: Cut[] = [];
     const seen = new Map<string, Cut>();
-    for (const cut of [...bucket.cuts].sort((a, b) => (a.date ?? "") < (b.date ?? "") ? -1 : (a.date ?? "") > (b.date ?? "") ? 1 : byRecord(a, b))) {
+    for (const cut of [...bucket.cuts].sort(byDate)) {
       const noteKey = cut.ref ? invoiceKey(cut.ref) : "";
       const dedupeKey = noteKey
         ? `n|${noteKey}|${cut.amount}|${cut.category}|${cut.reversal}`
@@ -305,9 +518,23 @@ export function runLeakCheck(records: readonly LeakRecord[], settings: LeakSetti
     }
 
     const net = new Map<CutCategory, bigint>();
-    for (const cut of kept) net.set(cut.category, (net.get(cut.category) ?? ZERO) + (cut.reversal ? -cut.amount : cut.amount));
+    for (const cut of kept) net.set(cut.category, (net.get(cut.category) ?? ZERO) + signedCut(cut));
     const cutsOf = (category: CutCategory) => kept.filter(c => c.category === category);
-    taxTotal += net.get("tax") ?? ZERO;
+    const taxNet = net.get("tax") ?? ZERO;
+    taxTotal += taxNet;
+
+    const usualTax = maxWithholding(billed, date);
+    if (rule && taxNet > usualTax + tolerance) {
+      const taxCuts = cutsOf("tax");
+      add({
+        type: "tax-check", tone: "yellow", category: "tax", amount: taxNet - usualTax,
+        facts: facts({ billed, cut: taxNet, allowed: usualTax, basisPoints: rule.basisPoints, law: rule.law, section: rule.section, reason: taxCuts[0]?.reason }),
+        title: "Tax cut is more than usual on goods",
+        detail: `The buyer cut ${formatRupees(taxNet)} as tax. On goods, buyers usually withhold ${formatPercent(rule.basisPoints)} under section ${rule.section} of the ${rule.law}, which is ${formatRupees(usualTax)} here. The extra ${formatRupees(taxNet - usualTax)} needs a reason.`,
+        action: "Ask the buyer which section they deducted under, and for the TDS certificate. Check your Form 26AS or AIS before disputing.",
+        deadline: null, sources: [...lineSources, ...taxCuts.map(c => c.source)],
+      }, ":excess");
+    }
 
     const shortage = net.get("shortage") ?? ZERO;
     const shortageCuts = cutsOf("shortage");
@@ -389,28 +616,49 @@ export function runLeakCheck(records: readonly LeakRecord[], settings: LeakSetti
 
     const explainedByReceipt = open > ZERO ? (open < uncutGap ? open : uncutGap) : ZERO;
     const unexplained = open - explainedByReceipt;
+    const taxRoom = usualTax > (taxNet > ZERO ? taxNet : ZERO) ? usualTax - (taxNet > ZERO ? taxNet : ZERO) : ZERO;
+    const through = coveredThrough(party);
+    const unlinked = shield.get(key) ?? ZERO;
     let waiting = false;
+    let pending: PendingReason | null = null;
     if (unexplained > tolerance) {
-      if (!overdue) waiting = true;
-      else if (paid <= ZERO) {
+      if (rule && paid > ZERO && unexplained <= taxRoom + tolerance) {
         add({
-          type: "unpaid", tone: "red", category: null, amount: unexplained,
-          facts: facts({ billed, gap: unexplained, dueDate }),
-          title: "Not paid after the due date",
-          detail: `${formatRupees(unexplained)} was due on ${formatDay(dueDate)}. No payment has been found.`,
-          action: "Call or email the buyer's accounts team for a payment date. Send the invoice copy.",
-          deadline: null, daysLate: today - toDays(dueDate), sources: [...lineSources, ...receiptSources, ...bucket.cuts.map(c => c.source)],
+          type: "tax-check", tone: "yellow", category: "tax", amount: unexplained,
+          facts: facts({ billed, paid, gap: unexplained, allowed: usualTax, basisPoints: rule.basisPoints, law: rule.law, section: rule.section }),
+          title: "Probably tax withheld (TDS)",
+          detail: `Billed ${formatRupees(billed)}, paid ${formatRupees(paid)}. The ${formatRupees(unexplained)} difference fits the ${formatPercent(rule.basisPoints)} buyers withhold on goods under section ${rule.section} of the ${rule.law}. It is not counted as missing.`,
+          action: "Check that it shows in your Form 26AS or AIS. If it does not, ask the buyer for the TDS certificate.",
+          deadline: null, sources: [...lineSources, ...paymentSources],
         });
-      } else {
-        add({
-          type: "short-paid", tone: "red", category: null, amount: unexplained,
-          facts: { billed, paid, cut: cutSigned, gap: unexplained, dueDate },
-          title: "Paid short with no reason given",
-          detail: `Billed ${formatRupees(billed)}. Paid ${formatRupees(paid)}${cutSigned ? ` and cut ${formatRupees(cutSigned)}` : ""}. Nothing explains the remaining ${formatRupees(unexplained)}.`,
-          action: "Ask the buyer for the debit note or remittance advice that explains the gap.",
-          deadline: deadlineFrom(firstPayment), daysLate: today - toDays(dueDate),
-          sources: [...lineSources, ...receiptSources, ...bucket.cuts.map(c => c.source), ...paymentSources],
-        });
+      } else if (!overdue) waiting = true;
+      else if (through === null || through < dueDate) pending = "no-payments";
+      else if (unexplained - unlinked <= tolerance) pending = "unlinked";
+      else {
+        const provable = unexplained - unlinked;
+        const caveat = unlinked > ZERO
+          ? ` ${formatRupees(unlinked)} in payments or cuts we could not link might cover part of it, so only ${formatRupees(provable)} is counted.`
+          : "";
+        if (paid <= ZERO) {
+          add({
+            type: "unpaid", tone: "red", category: null, amount: provable,
+            facts: facts({ billed, gap: unexplained, dueDate, unlinked: unlinked > ZERO ? unlinked : null }),
+            title: "Not paid after the due date",
+            detail: `${formatRupees(unexplained)} was due on ${formatDay(dueDate)}. No payment has been found.${caveat}`,
+            action: "Call or email the buyer's accounts team for a payment date. Send the invoice copy.",
+            deadline: null, daysLate: today - toDays(dueDate), sources: [...lineSources, ...receiptSources, ...bucket.cuts.map(c => c.source)],
+          });
+        } else {
+          add({
+            type: "short-paid", tone: "red", category: null, amount: provable,
+            facts: facts({ billed, paid, cut: cutSigned, gap: unexplained, dueDate, unlinked: unlinked > ZERO ? unlinked : null }),
+            title: "Paid short with no reason given",
+            detail: `Billed ${formatRupees(billed)}. Paid ${formatRupees(paid)}${cutSigned ? ` and cut ${formatRupees(cutSigned)}` : ""}. Nothing explains the remaining ${formatRupees(unexplained)}.${caveat}`,
+            action: "Ask the buyer for the debit note or remittance advice that explains the gap.",
+            deadline: deadlineFrom(firstPayment), daysLate: today - toDays(dueDate),
+            sources: [...lineSources, ...receiptSources, ...bucket.cuts.map(c => c.source), ...paymentSources],
+          });
+        }
       }
     } else if (open < -tolerance) {
       add({
@@ -423,40 +671,48 @@ export function runLeakCheck(records: readonly LeakRecord[], settings: LeakSetti
       });
     }
     if (waiting) waitingTotal += unexplained;
+    if (pending) unverifiedTotal += unexplained;
 
-    const status: InvoiceStatus = own.some(f => f.tone === "red") ? "missing" : own.length ? "check" : waiting ? "waiting" : "paid-right";
+    const status: InvoiceStatus = own.some(f => f.tone === "red") ? "missing" : own.length ? "check" : pending ? "no-data" : waiting ? "waiting" : "paid-right";
     findings.push(...own);
-    invoices.push({ key: bucket.key, invoiceNo, buyer, place, date, dueDate, billed, received, paid, cut: cutSigned, open, status });
+    const links = [...bucket.links].sort((a, b) => bySource(a.source, b.source));
+    invoices.push({ key: bucket.key, invoiceNo, buyer, place, date, dueDate, billed, received, paid, cut: cutSigned, open, status, pending, links });
   }
 
-  for (const record of unmatched) {
+  for (const { record, candidates } of [...loose].sort((a, b) => byRecord(a.record, b.record))) {
     const isCut = record.kind === "deduction";
     const terms = record.buyer ? settings.buyerTerms?.[buyerKey(record.buyer)] : undefined;
     const window = terms?.disputeWindowDays !== undefined ? terms.disputeWindowDays : settings.disputeWindowDays;
     const deadline = isCut && window !== null && record.date ? addDays(record.date, window) : null;
+    const names = candidates.map(key => info.get(key)!.invoiceNo);
+    const could = names.length ? listInvoices(names) : null;
+    const tail = could ? ` It could belong to ${could}. Until it is linked, ${formatRupees(record.amount)} less is counted as missing on each of them.` : "";
     findings.push({
       id: `unmatched:${record.kind}:${record.source.file}:${record.source.line}`,
       type: "unmatched", tone: "yellow", invoiceNo: record.invoiceNo, buyer: record.buyer, place: record.place ?? null,
       category: isCut ? categorize(record.reason).category : null, amount: record.amount,
-      facts: isCut ? facts({ cut: record.amount, reason: record.reason }) : facts({ paid: record.amount }),
+      facts: isCut ? facts({ cut: record.amount, reason: record.reason, candidates: could }) : facts({ paid: record.amount, candidates: could }),
       title: isCut ? "Cut against an invoice we cannot find" : "Payment we cannot link to an invoice",
       detail: isCut
-        ? `The buyer cut ${formatRupees(record.amount)}${record.reason ? ` for “${record.reason}”` : ""} against “${record.invoiceNo}”, which is not in your invoice file.`
-        : `${formatRupees(record.amount)} was paid against “${record.invoiceNo}”, which is not in your invoice file.`,
-      action: isCut ? "Check whether this invoice is yours. If it is not, ask the buyer to reverse the cut." : "Find which invoice this payment belongs to, or add the missing invoice file.",
+        ? `The buyer cut ${formatRupees(record.amount)}${record.reason ? ` for “${record.reason}”` : ""} quoting “${record.invoiceNo}”, which is not an invoice in your file.${tail}`
+        : `${formatRupees(record.amount)} came in with reference “${record.invoiceNo}”, which is not an invoice in your file.${tail}`,
+      action: could
+        ? "Ask the buyer for the remittance advice or debit note that lists the invoice numbers, and add it to your files."
+        : isCut ? "Check whether this invoice is yours. If it is not, ask the buyer to reverse the cut." : "Find which invoice this payment belongs to, or add the missing invoice file.",
       deadline, daysLeft: deadline ? toDays(deadline) - today : null, daysLate: null, sources: [record.source],
     });
   }
 
   const TONE_ORDER: Record<Tone, number> = { red: 0, yellow: 1 };
   findings.sort((a, b) => TONE_ORDER[a.tone] - TONE_ORDER[b.tone] || (a.amount > b.amount ? -1 : a.amount < b.amount ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const STATUS_ORDER: Record<InvoiceStatus, number> = { missing: 0, check: 1, waiting: 2, "paid-right": 3 };
+  const STATUS_ORDER: Record<InvoiceStatus, number> = { missing: 0, check: 1, "no-data": 2, waiting: 3, "paid-right": 4 };
   invoices.sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || (a.key < b.key ? -1 : 1));
 
   const toneSum = (tone: Tone) => sum(findings.filter(f => f.tone === tone).map(f => f.amount));
-  const byStatus: Record<InvoiceStatus, number> = { missing: 0, check: 0, waiting: 0, "paid-right": 0 };
+  const byStatus: Record<InvoiceStatus, number> = { missing: 0, check: 0, "no-data": 0, waiting: 0, "paid-right": 0 };
   for (const invoice of invoices) byStatus[invoice.status]++;
   const withReceipt = invoices.filter(i => i.received !== null);
+  const looseOf = (kind: RecordKind) => sum(loose.filter(l => l.record.kind === kind).map(l => l.record.amount));
 
   const totals: LeakTotals = {
     invoiceCount: invoices.length,
@@ -467,10 +723,11 @@ export function runLeakCheck(records: readonly LeakRecord[], settings: LeakSetti
     cut: sum(invoices.map(i => i.cut)),
     tax: taxTotal,
     waiting: waitingTotal,
+    unverified: unverifiedTotal,
     red: toneSum("red"),
     yellow: toneSum("yellow"),
-    unmatchedCut: sum(unmatched.filter(r => r.kind === "deduction").map(r => r.amount)),
-    unmatchedPaid: sum(unmatched.filter(r => r.kind === "payment").map(r => r.amount)),
+    unmatchedCut: looseOf("deduction"),
+    unmatchedPaid: looseOf("payment"),
     byStatus,
   };
 
@@ -499,7 +756,7 @@ export function runLeakCheck(records: readonly LeakRecord[], settings: LeakSetti
   }
   const causes = [...causeMap.values()].sort((a, b) => (a.amount > b.amount ? -1 : a.amount < b.amount ? 1 : a.id < b.id ? -1 : 1));
 
-  return { asOf: settings.asOf, findings, invoices, totals, buyers, causes, numberOnlyMatches };
+  return { asOf: settings.asOf, findings, invoices, totals, buyers, causes, numberOnlyMatches, inferredLinks, coverage: { paymentsThrough, datesMissing } };
 }
 
 const CAUSE_LABELS: Record<FindingType, string> = {
@@ -513,5 +770,6 @@ const CAUSE_LABELS: Record<FindingType, string> = {
   "shortage-no-receipt": "Shortage without receipt",
   "receipt-short": "Goods missing on receipt",
   overpaid: "Paid more than billed",
+  "tax-check": "Tax to confirm",
   unmatched: "Not linked to an invoice",
 };

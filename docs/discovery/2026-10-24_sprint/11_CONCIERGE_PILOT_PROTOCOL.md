@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Concierge pilot protocol — prepare only
 
 Do not start this until the G1 memo is PASS and the founder has separately closed the production safety blocker. A pass on conversations does not open the public site to real bills. This document does not enable checkout.

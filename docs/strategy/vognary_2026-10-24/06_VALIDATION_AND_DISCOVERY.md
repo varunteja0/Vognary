@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Validation and discovery
 
 Public research can show that a problem is discussed. Only a buyer can show that this product will be used and paid for. This file keeps those apart.

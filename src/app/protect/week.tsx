@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, CalendarClock, FolderOpen, RefreshCw, Sparkles } from "lucide-react";
-import { formatRupees } from "@/lib/supplier/leak-check";
+import { formatRupees } from "@/lib/supplier/format";
 import type { SupplierWorkspace } from "@/lib/supplier/workspace-types";
 import { callSupplier } from "./api";
 import type { Ctx } from "./store";
@@ -53,9 +53,10 @@ export function WeekView({ ctx, onCase }: { ctx: Ctx; onCase: (caseId: string) =
       <h1 id="protect-title" tabIndex={-1} className={s.verdict}>
         {digest.missing > BigInt(0)
           ? <><span className={s.verdictAmount}>{formatRupees(digest.missing)}</span> {tx("isMissing")}</>
-          : tx("nothingMissing")}
+          : digest.unverified > BigInt(0) ? tx("cantTellYet") : tx("nothingMissing")}
       </h1>
       {digest.toCheck > BigInt(0) ? <p className={s.verdictSub}><b>{formatRupees(digest.toCheck)}</b> {tx("toCheckToo")}</p> : null}
+      {digest.unverified > BigInt(0) ? <p className={s.verdictSub}><b>{formatRupees(digest.unverified)}</b> {tx("unverifiedToo")}</p> : null}
 
       <dl className={s.ledger}>
         <div><dt>{tx("weekExpected")}</dt><dd>{formatRupees(digest.expected)}</dd></div>

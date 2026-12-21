@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Interview script
 
 25 minutes. The first 20 are their workflow. The last few are the hypothesis, and only if the workflow produced a real incident. You may stop at minute 20 and never mention Vognary. That is a valid interview.

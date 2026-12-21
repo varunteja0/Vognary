@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Evidence ledger guide
 
 The CSV next to this file has a header and no rows. Do not add an example row. An example becomes a fake interview the moment someone counts it.

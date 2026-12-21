@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Handshake, PencilLine, Plus, Trash2 } from "lucide-react";
 import type { UiKey } from "@/lib/supplier/i18n";
-import { buyerKey, formatRupees, type Allowance, type AllowanceCategory } from "@/lib/supplier/leak-check";
+import { buyerKey, formatRupees } from "@/lib/supplier/format";
+import type { Allowance, AllowanceCategory } from "@/lib/supplier/leak-check";
 import type { RuleView, SupplierWorkspace } from "@/lib/supplier/workspace-types";
 import { callSupplier } from "./api";
 import type { Ctx } from "./store";

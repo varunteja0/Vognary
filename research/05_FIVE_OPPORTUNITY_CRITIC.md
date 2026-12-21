@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Five-Opportunity Critic File — opposition analysis & decision (2026-10-24)
 
 Purpose: the founder asked for a complete critic review of the "trusted trade evidence / TReDS seam" proposal vs. the locked track, a yes/no, and the reason. Every number below was source-verified on 2026-10-24 except where marked.

@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Discovery Sprint — 30-Conversation Target List
 
 Scope discipline: P1+P2 wedges only. Mix = **10 Tier-1 (rails/PSP/agentic) + 10 Tier-2 (bank fraud/compliance) + 5-10 Tier-3 (authorizers/auditors/pilots) + 3 insiders.**

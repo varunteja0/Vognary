@@ -10,9 +10,47 @@
 > Loop WPs: [`docs/execution/phase-b-loop-shipping.md`](execution/phase-b-loop-shipping.md).
 > History: [`docs/execution/scoreboard.md`](execution/scoreboard.md) and `docs/archive/`.
 
-## 2026-12-21 — Supplier Revenue Protection workspace (local, synthetic)
+## 2026-12-21 — Supplier engine trust fixes; committed on `supplier/revenue-protection`
 
 **THIS BLOCK IS THE ONLY LIVE INSTRUCTION.**
+
+**Scoreboard row:** Business validation and distribution (Make it perfect; no score change)
+**Loop step:** reconciliation
+
+**WHAT IS TRUE**
+- The supplier work from the block below now lives on local branch `supplier/revenue-protection`, not uncommitted on `main`. `main` still equals `origin/main` at `c743c83`.
+- The founder's 2026-12-21 roast found red "missing money" on safe payment shapes. [`tests/supplier-scenarios.test.ts`](../tests/supplier-scenarios.test.ts) is now the release gate: 26 synthetic cases. The roast-time engine (commit `8dfceb8`) passed 7 of 26. The current engine passes 26 of 26. The engine now:
+  - links payments and debit notes by PO number, goods-receipt number, bank narration, or a unique amount split, and says which link it used;
+  - keeps amounts that fit more than one set of invoices out of red;
+  - treats a gap that fits the 0.1% goods TDS as a tax check, using [`tax-rules.ts`](../src/lib/supplier/tax-rules.ts). The rule is s.194Q until 2026-03-31 and s.393 of the 2025 Act after that. The s.393 mapping is not web-verified;
+  - shows **Can't tell yet** instead of unpaid when no payment file covers the due date, scoped per buyer. A payment file with no dates is taken as current on the check date, and the results say so;
+  - imports bank statements with no invoice column (HDFC and ICICI header shapes) and Tally registers that use Particulars. These are tested on synthetic fixtures only.
+- The `/protect` engine leak is fixed. Display helpers moved to [`format.ts`](../src/lib/supplier/format.ts), and `/protect` JS dropped from 219,771 B to 210,354 B of 220,000 B. CSS is unchanged at 14,918 B of 15,000 B.
+- `/api/internal/supplier/recheck` now returns 404 before any database query when `VOGNARY_SUPPLIER_PREVIEW` is not `1`. A unit test covers it. The route is not scheduled in `vercel.json`.
+- Gate results from 2026-12-21 runs:
+  - lint, typecheck, claims, research, brand, tokens and corpus checks: pass. Lint shows 1 pre-existing warning in `src/app/profile/use-profile-settings.ts`.
+  - `npm test`: 1,477 of 1,477 pass. Two Commitment Control fixtures were fixed: they had passed the clock, so they now pin `decidedAt`. 29 research and strategy docs gained the required motto line.
+  - `npm run build` passes. `perf:budget` passes on all 20 routes, with no limit raised.
+  - Supplier e2e on a dev server: 12 of 12 pass. The production build with the flag off returns 404 for `/leak-check`, `/shortages`, `/protect` and `/protect/capture`.
+  - `tests/postgres/supplier-routes.test.ts`: passes.
+- Full `test:postgres` has 44 failures, and they predate this work. 265 pass. `consent-scope` and `autopilot-integrity` fail 17 of 41 identically on `main` `c743c83`. The causes are Commitment Control fixtures past their expiry dates, `pg_dump` missing locally, and pending event-loop handles. The supplier work did not cause them and they are not fixed.
+
+**WHAT IS NOT TRUE**
+- Nothing is pushed or deployed. Pushing `main` triggers a Vercel production deploy (`vercel.json` `git.deploymentEnabled.main`). Supplier surfaces stay 404 there without the flag, and migration 0078 is not applied by the build.
+- No real bank statement, Tally export, buyer or customer has been through the engine. "HDFC and ICICI" means header shapes copied into synthetic tests, not verified bank exports.
+- The 26 scenarios measure trust on known shapes, not accuracy on real data. That is not measured.
+- Everything in the WHAT IS NOT TRUE list of the block below still holds.
+
+**NEXT HUMAN ACTIONS:**
+1. Authenticate Git on this machine (`gh auth login` or a credential helper), then approve pushing `supplier/revenue-protection` and fast-forwarding `main`.
+2. Send one real, consented, redacted bank statement and one Tally sales register to rerun the scenario gate against real shapes.
+3. Everything in NEXT HUMAN ACTIONS of the block below still applies: security assessment, trial and price terms, ten buyer conversations, and the hosting and legal gates.
+
+**HARD STOP:** No real financial intake, production flag, deployment of the supplier preview, payment or outreach until actions 1–3 are closed. Do not count the scenario gate as customer validation.
+
+## 2026-12-21 — Supplier Revenue Protection workspace (local, synthetic)
+
+> **SUPERSEDED 2026-12-21** — see the block above.
 
 **Scoreboard row:** Business validation and distribution (Make it work; no score change)
 **Loop step:** reconciliation

@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # As built versus as promised — inspected 2026-10-24
 
 Inspection scope: git `main` at `3604496af496891db5ecc68de29f602ea6fc775b` (2026-09-10, "fix: publish local launch repairs and lifecycle updates"), public pages on `https://www.vognary.com`, and read-only HTTP checks. No production database was opened. No secrets are recorded here. The August 2026 `audit-pack/` is historical; where it conflicts with this file, this file is the later observation.

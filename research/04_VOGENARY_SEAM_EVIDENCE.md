@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Vognary Seam — Verified Evidence & Competitive Map (2026-10-23)
 
 Status: research artifact for the locked P1+P2 scope. Nothing here is a product claim. All items below were source-verified on 2026-10-23.

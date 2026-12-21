@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # The Missing End-to-End Pipeline — The Money Instruction Ledger (2026-10-25)
 
 Founder's directive: *no feature vendored into someone else's pipeline; an end-to-end system companies rely on, that no one can touch.* This file names that system and reconciles it with the sprint discipline. It supersedes "wedge-as-tool" language in all pitch materials: the wedge is the entry point, the SYSTEM is the product.

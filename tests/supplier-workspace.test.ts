@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { GET as recheck } from "@/app/api/internal/supplier/recheck/route";
 import { supplierAccess, supplierCronWorkspaceFilter } from "@/lib/supplier/gate";
 import { decodeWire, encodeWire } from "@/lib/supplier/wire";
 import { contentFingerprint, validateUpload, UPLOAD_LIMITS } from "@/lib/supplier/upload";
@@ -40,6 +41,21 @@ test("the scheduled recheck only visits workspaces the gate allows", () => {
   assert.deepEqual(supplierCronWorkspaceFilter([workspace, other], { preview: "1", value: workspace, nodeEnv: "development" }), [workspace]);
   assert.deepEqual(supplierCronWorkspaceFilter([workspace, other], { preview: "1", value: "*", nodeEnv: "test" }), [workspace, other]);
   assert.deepEqual(supplierCronWorkspaceFilter([workspace], { preview: "0", value: "*", nodeEnv: "test" }), []);
+});
+
+test("the scheduled recheck stays shut before touching the database when the preview is off", async () => {
+  const previous = { preview: process.env.VOGNARY_SUPPLIER_PREVIEW, secret: process.env.CRON_SECRET };
+  process.env.VOGNARY_SUPPLIER_PREVIEW = "0";
+  process.env.CRON_SECRET = "synthetic-cron-credential-for-gate-test";
+  try {
+    const response = await recheck(new Request("http://127.0.0.1/api/internal/supplier/recheck", { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } }));
+    assert.equal(response.status, 404);
+  } finally {
+    if (previous.preview === undefined) delete process.env.VOGNARY_SUPPLIER_PREVIEW;
+    else process.env.VOGNARY_SUPPLIER_PREVIEW = previous.preview;
+    if (previous.secret === undefined) delete process.env.CRON_SECRET;
+    else process.env.CRON_SECRET = previous.secret;
+  }
 });
 
 test("wire encoding round-trips exact paise without confusing them with text", () => {

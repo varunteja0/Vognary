@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # THE CHOICE — final commitment record (2026-10-25)
 
 Founder's question: "Out of all this conversation, what exactly do you conclude, which one do we choose, and which exact product do we start right now — leaving all the rest, to make Vognary our greatest product of all time?"

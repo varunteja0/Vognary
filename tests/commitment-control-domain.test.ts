@@ -517,6 +517,7 @@ test("uncited eligible exposure cannot be within policy and outside-policy appro
     action: "APPROVE",
     authorizationExpiresOn: "2026-09-30",
     overrideReason: "Board-approved exception for this vendor.",
+    decidedAt: "2026-08-25T10:00:00.000Z",
   });
   assert.equal(overridden.overrideReason, "Board-approved exception for this vendor.");
 });
@@ -542,6 +543,7 @@ test("a second owner or admin must decide when the workspace is not a solo desk"
     evaluation,
     action: "APPROVE",
     authorizationExpiresOn: "2026-09-30",
+    decidedAt: "2026-08-25T10:00:00.000Z",
   });
   assert.equal(approved.decidedByUserId, "b1000000-0000-4000-8000-000000000002");
 });

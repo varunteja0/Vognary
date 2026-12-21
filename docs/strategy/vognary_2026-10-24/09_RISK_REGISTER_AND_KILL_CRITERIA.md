@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Risk register and kill criteria
 
 Scores are judgments: likelihood of hurting the next 90 days, and severity if it hits. 1 low, 5 high. They are not measured probabilities.

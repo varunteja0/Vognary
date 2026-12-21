@@ -57,7 +57,7 @@ test("buyer terms: cuts inside the agreed allowance are not flagged, excess and 
 
 test("buyer payment terms override the default due date for that buyer only", () => {
   const terms = { [buyerKey("Fixture Mart")]: { paymentTermsDays: 90 } };
-  const report = runLeakCheck([inv("D-1", 1000, { date: "2026-10-01" }), inv("D-2", 1000, { date: "2026-10-01", buyer: "Fixture Bazaar" })], { ...settings, buyerTerms: terms });
+  const report = runLeakCheck([inv("D-1", 1000, { date: "2026-10-01" }), inv("D-2", 1000, { date: "2026-10-01", buyer: "Fixture Bazaar" }), inv("Z-1", 100), pay("Z-1", 100, { date: "2026-12-20" })], { ...settings, buyerTerms: terms });
   const byNo = Object.fromEntries(report.invoices.map(i => [i.invoiceNo, i]));
   assert.equal(byNo["D-1"].dueDate, "2026-12-30");
   assert.equal(byNo["D-1"].status, "waiting");

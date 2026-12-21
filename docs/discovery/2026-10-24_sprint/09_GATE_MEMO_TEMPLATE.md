@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # G1 memo — do not fill the result before 2026-11-07
 
 Copy this file to a dated note when the ledger is frozen. Leave this template blank of results.

@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Production safety blocker
 
 **Status: open. Do not send real bills to the public site. Do not patch during this sprint.**

@@ -1,4 +1,5 @@
-import { CATEGORY_WORDS, type Finding, type FindingType, type LeakReport } from "./leak-check";
+import { CATEGORY_WORDS } from "./format";
+import type { Finding, FindingType, LeakReport } from "./leak-check";
 import type { CaseStatus } from "./digest";
 
 const ZERO = BigInt(0);
@@ -101,4 +102,5 @@ const CAUSE_GROUPS: Record<FindingType, string> = {
   "cut-not-allowed": "Cut your terms do not allow",
   overpaid: "Paid more than billed",
   unmatched: "Not linked to an invoice",
+  "tax-check": "Tax to confirm",
 };

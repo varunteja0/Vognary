@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Execution runbook — 14-day validation
 
 **Decision: validation only. No build, no pivot, no launch before G1.**

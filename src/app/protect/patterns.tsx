@@ -2,7 +2,7 @@
 
 import { ChartNoAxesColumn, Siren } from "lucide-react";
 import type { UiKey } from "@/lib/supplier/i18n";
-import { formatRupees } from "@/lib/supplier/leak-check";
+import { formatRupees } from "@/lib/supplier/format";
 import type { PatternGroup, PatternWarning, WinRate } from "@/lib/supplier/patterns";
 import type { Ctx } from "./store";
 import { useT } from "./ui";

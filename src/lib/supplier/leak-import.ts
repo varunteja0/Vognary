@@ -24,7 +24,8 @@ export type LeakRecord = {
 };
 
 export type RejectedRow = { line: number; reason: string };
-export type ImportResult = { records: LeakRecord[]; rejected: RejectedRow[] };
+/** `skipped` counts bank-statement rows with no deposit (withdrawals), which are not payments and not errors. */
+export type ImportResult = { records: LeakRecord[]; rejected: RejectedRow[]; skipped: number };
 
 export const RECORD_KINDS: readonly RecordKind[] = ["invoice", "receipt", "deduction", "payment"];
 
@@ -32,26 +33,28 @@ export const KIND_FIELDS: Record<RecordKind, readonly FieldKey[]> = {
   invoice: ["invoiceNo", "amount", "date", "buyer", "ref", "place"],
   receipt: ["invoiceNo", "amount", "date", "buyer", "ref", "place"],
   deduction: ["invoiceNo", "amount", "date", "reason", "ref", "buyer", "place"],
-  payment: ["invoiceNo", "amount", "date", "ref", "buyer"],
+  payment: ["invoiceNo", "amount", "date", "ref", "buyer", "reason"],
 };
 
 export const REQUIRED_FIELDS: Record<RecordKind, readonly FieldKey[]> = {
   invoice: ["invoiceNo", "amount", "date"],
   receipt: ["invoiceNo", "amount"],
   deduction: ["invoiceNo", "amount"],
-  payment: ["invoiceNo", "amount"],
+  payment: ["amount"],
 };
 
 export const FIELD_LABELS: Record<RecordKind, Record<FieldKey, string>> = {
   invoice: { invoiceNo: "Invoice number", amount: "Invoice amount", date: "Invoice date", buyer: "Buyer", reason: "Reason", ref: "PO number", place: "Ship-to place" },
   receipt: { invoiceNo: "Invoice number", amount: "Value received", date: "Receipt date", buyer: "Buyer", reason: "Reason", ref: "GRN number", place: "Receiving place" },
   deduction: { invoiceNo: "Invoice number", amount: "Amount cut", date: "Date of cut", buyer: "Buyer", reason: "Reason", ref: "Debit note number", place: "Place" },
-  payment: { invoiceNo: "Invoice number", amount: "Amount paid", date: "Payment date", buyer: "Buyer", reason: "Reason", ref: "UTR / reference", place: "Place" },
+  payment: { invoiceNo: "Invoice number", amount: "Amount paid", date: "Payment date", buyer: "Buyer", reason: "Narration", ref: "UTR / reference", place: "Place" },
 };
 
 const INVOICE_NO = ["invoice no", "invoice number", "invoice num", "invoice", "inv no", "inv number", "invoice ref", "invoice reference", "invoice id", "bill no", "bill number", "voucher no", "voucher number", "vch no", "supplier invoice no", "vendor invoice no", "vendor invoice number", "reference invoice", "against invoice", "ref invoice"];
 const DATE = ["date", "invoice date", "inv date", "voucher date", "vch date", "bill date", "dn date", "debit note date", "note date", "deduction date", "payment date", "value date", "txn date", "transaction date", "grn date", "receipt date", "received date", "posting date", "credit date", "settlement date", "document date", "doc date"];
 const BUYER = ["buyer", "buyer name", "party", "party name", "party a/c name", "customer", "customer name", "retailer", "ledger", "ledger name", "account", "account name", "chain", "platform", "marketplace", "client"];
+/** Tally registers name the party in "Particulars". */
+const TALLY_BUYER = [...BUYER, "particulars"];
 const PLACE = ["dc", "dc name", "dc code", "warehouse", "warehouse name", "location", "location name", "ship to", "ship to location", "ship to name", "fc", "fc code", "fc name", "fulfilment centre", "fulfillment center", "store", "store name", "store code", "delivery location", "delivery point", "depot", "destination", "site"];
 const REASON = ["reason", "deduction reason", "debit reason", "reason code", "remarks", "remark", "description", "narration", "type", "deduction type", "claim type", "category", "particulars", "comments"];
 
@@ -59,7 +62,7 @@ const SYNONYMS: Record<RecordKind, Record<FieldKey, readonly string[]>> = {
   invoice: {
     invoiceNo: [...INVOICE_NO, "document no"],
     amount: ["amount", "invoice amount", "invoice value", "total", "total amount", "gross amount", "gross total", "bill amount", "net amount", "value", "invoice total", "grand total", "total value"],
-    date: DATE, buyer: BUYER, reason: REASON,
+    date: DATE, buyer: TALLY_BUYER, reason: REASON,
     place: PLACE,
     ref: ["po no", "po number", "po", "purchase order", "purchase order no", "order no", "order number", "order id"],
   },
@@ -79,10 +82,11 @@ const SYNONYMS: Record<RecordKind, Record<FieldKey, readonly string[]>> = {
   },
   payment: {
     invoiceNo: INVOICE_NO,
-    amount: ["amount", "amount paid", "paid amount", "payment amount", "net paid", "net amount paid", "credit amount", "credited amount", "settled amount", "payment", "amount received", "received amount", "credit"],
-    date: DATE, buyer: BUYER, reason: REASON,
+    amount: ["amount", "amount paid", "paid amount", "payment amount", "net paid", "net amount paid", "credit amount", "credited amount", "settled amount", "payment", "amount received", "received amount", "credit", "deposit amt", "deposit amount", "deposits", "deposit", "credit amt", "cr amount", "cr amt"],
+    date: DATE, buyer: BUYER,
+    reason: ["narration", "transaction remarks", "remarks", "description", "transaction description", "particulars", "details"],
     place: PLACE,
-    ref: ["utr", "utr no", "utr number", "reference", "reference no", "ref no", "transaction id", "txn id", "payment ref", "payment reference", "cheque no", "payment id", "bank reference"],
+    ref: ["utr", "utr no", "utr number", "reference", "reference no", "ref no", "transaction id", "txn id", "payment ref", "payment reference", "cheque no", "payment id", "bank reference", "chq ref no", "chq no", "cheque ref no", "cheque number", "ref no cheque no", "chq number"],
   },
 };
 
@@ -174,7 +178,10 @@ const clip = (value: string, max = 40) => (value.length > max ? `${value.slice(0
 export function importRecords(kind: RecordKind, sheet: Sheet, mapping: ColumnMapping, file: string): ImportResult {
   const records: LeakRecord[] = [];
   const rejected: RejectedRow[] = [];
-  const dateRequired = REQUIRED_FIELDS[kind].includes("date");
+  // A bank statement has no invoice column: each deposit is a payment named by its reference or narration.
+  const bankStatement = kind === "payment" && mapping.invoiceNo === undefined;
+  const dateRequired = REQUIRED_FIELDS[kind].includes("date") || bankStatement;
+  let skipped = 0;
   for (const row of sheet.rows) {
     const get = (field: FieldKey) => {
       const index = mapping[field];
@@ -182,8 +189,10 @@ export function importRecords(kind: RecordKind, sheet: Sheet, mapping: ColumnMap
     };
     const reject = (reason: string) => rejected.push({ line: row.line, reason });
 
-    const invoiceNo = get("invoiceNo");
-    if (!invoiceKey(invoiceNo)) { reject("No invoice number"); continue; }
+    if (bankStatement && !get("amount")) { skipped++; continue; }
+    let invoiceNo = get("invoiceNo");
+    if (kind === "payment" && !invoiceKey(invoiceNo)) invoiceNo = [get("ref"), get("reason")].find(text => invoiceKey(text)) ?? "";
+    if (!invoiceKey(invoiceNo)) { reject(kind === "payment" ? "No invoice number, reference or narration" : "No invoice number"); continue; }
     if (TOTAL_ROW.test(invoiceNo)) { reject("Looks like a total row, not an invoice number"); continue; }
 
     const amountText = get("amount");
@@ -216,5 +225,5 @@ export function importRecords(kind: RecordKind, sheet: Sheet, mapping: ColumnMap
       source: { kind, file, line: row.line },
     });
   }
-  return { records, rejected };
+  return { records, rejected, skipped };
 }

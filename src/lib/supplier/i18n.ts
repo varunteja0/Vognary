@@ -1,4 +1,5 @@
-import { formatPercent, formatRupees, type CutCategory, type Finding } from "./leak-check";
+import { formatPercent, formatRupees } from "./format";
+import type { CutCategory, Finding } from "./leak-check";
 
 export type Lang = "en" | "hi";
 export const LANGS: readonly Lang[] = ["en", "hi"];
@@ -125,6 +126,8 @@ const en = {
   isMissing: "is missing.",
   nothingMissing: "Nothing is missing right now.",
   toCheckToo: "more to check",
+  cantTellYet: "Add your payments to finish the check.",
+  unverifiedToo: "can’t be checked until you add later payments",
   doThisFirst: "Do this first",
   chaseThis: "Chase this",
   allHaveCases: "Every finding has a case. Follow up on the ones waiting for the buyer.",
@@ -361,6 +364,8 @@ const hi: Record<UiKey, string> = {
   isMissing: "गायब है।",
   nothingMissing: "अभी कोई पैसा गायब नहीं।",
   toCheckToo: "और जाँचना है",
+  cantTellYet: "जाँच पूरी करने के लिए भुगतान की फ़ाइल जोड़ें।",
+  unverifiedToo: "की जाँच बाद के भुगतान जोड़ने तक नहीं हो सकती",
   doThisFirst: "पहले यह करें",
   chaseThis: "इसे वसूलें",
   allHaveCases: "हर गड़बड़ी का मामला खुला है। खरीदार के जवाब वाले मामले देखें।",
@@ -514,6 +519,8 @@ const pct = (bp: number | undefined) => (bp === undefined ? "" : formatPercent(b
 
 function hindi(finding: Finding): { title: string; detail: string; action: string } {
   const f = finding.facts;
+  const caveat = f.unlinked ? ` ${R(f.unlinked)} के भुगतान या कटौती किसी इनवॉइस से नहीं जुड़े। वे इसका हिस्सा हो सकते हैं, इसलिए सिर्फ़ ${R(finding.amount)} गिना गया।` : "";
+  const law = f.section && f.law ? `${f.law} की धारा ${f.section}` : "आयकर क़ानून";
   const amount = R(finding.amount);
   const cat = HI_CATEGORY[finding.category ?? "other"];
   const reason = f.reason ? ` (“${f.reason}”)` : "";
@@ -521,13 +528,13 @@ function hindi(finding: Finding): { title: string; detail: string; action: strin
     case "unpaid":
       return {
         title: "तय तारीख़ के बाद भी भुगतान नहीं",
-        detail: `${R(f.gap ?? finding.amount)} ${f.dueDate ? `${formatDayIn("hi", f.dueDate)} तक` : ""} मिलना था। कोई भुगतान नहीं मिला।`.replace(/\s+/g, " "),
+        detail: `${R(f.gap ?? finding.amount)} ${f.dueDate ? `${formatDayIn("hi", f.dueDate)} तक` : ""} मिलना था। कोई भुगतान नहीं मिला।`.replace(/\s+/g, " ") + caveat,
         action: "खरीदार के अकाउंट्स से भुगतान की तारीख़ पूछें। इनवॉइस की कॉपी भेजें।",
       };
     case "short-paid":
       return {
         title: "कम भुगतान, कोई कारण नहीं",
-        detail: `बिल ${R(f.billed ?? finding.amount)}। भुगतान ${R(f.paid ?? BigInt(0))}${f.cut ? `, कटौती ${R(f.cut)}` : ""}। बाक़ी ${amount} का कोई कारण नहीं दिया।`,
+        detail: `बिल ${R(f.billed ?? finding.amount)}। भुगतान ${R(f.paid ?? BigInt(0))}${f.cut ? `, कटौती ${R(f.cut)}` : ""}। बाक़ी ${R(f.gap ?? finding.amount)} का कोई कारण नहीं दिया।${caveat}`,
         action: "खरीदार से डेबिट नोट या भुगतान का ब्योरा माँगें।",
       };
     case "duplicate-cut":
@@ -570,16 +577,31 @@ function hindi(finding: Finding): { title: string; detail: string; action: strin
         detail: `इस खरीदार के साथ आपकी शर्तों में यह कटौती नहीं है। उन्होंने ${R(f.cut ?? finding.amount)} काटे${reason}।`,
         action: "पूरी कटौती पर आपत्ति करें और वापसी माँगें।",
       };
+    case "tax-check":
+      return f.cut !== undefined
+        ? {
+          title: "माल पर आम से ज़्यादा टैक्स कटा",
+          detail: `खरीदार ने टैक्स के नाम पर ${R(f.cut)} काटे। माल पर आम तौर पर ${law} के तहत ${pct(f.basisPoints)} यानी ${R(f.allowed ?? BigInt(0))} कटता है। ज़्यादा ${amount} का कारण चाहिए।`,
+          action: "खरीदार से धारा और TDS सर्टिफ़िकेट माँगें। आपत्ति से पहले अपना Form 26AS या AIS देखें।",
+        }
+        : {
+          title: "शायद टैक्स (TDS) कटा",
+          detail: `बिल ${R(f.billed ?? BigInt(0))}, भुगतान ${R(f.paid ?? BigInt(0))}। ${amount} का फ़र्क ${law} के तहत माल पर कटने वाले ${pct(f.basisPoints)} टैक्स जितना है। इसे गायब नहीं गिना।`,
+          action: "देखें कि यह आपके Form 26AS या AIS में दिखता है। न दिखे तो खरीदार से TDS सर्टिफ़िकेट माँगें।",
+        };
     case "overpaid":
       return {
         title: "बिल से ज़्यादा भुगतान",
         detail: `बिल ${R(f.billed ?? BigInt(0))}, भुगतान ${R(f.paid ?? BigInt(0))}। ${amount} ज़्यादा आया। खरीदार इसे बाद के भुगतान से काट सकता है।`,
         action: "इस पैसे को इस्तेमाल करने से पहले खरीदार से पुष्टि करें।",
       };
-    case "unmatched":
+    case "unmatched": {
+      const could = f.candidates ? ` यह ${f.candidates} का हो सकता है। जुड़ने तक हर एक पर ${amount} कम गायब गिना है।` : "";
+      const ask = f.candidates ? "खरीदार से रेमिटेंस एडवाइस या डेबिट नोट माँगें जिसमें इनवॉइस नंबर हों, और उसे अपनी फ़ाइलों में जोड़ें।" : null;
       return f.cut !== undefined
-        ? { title: "ऐसे इनवॉइस पर कटौती जो मिला नहीं", detail: `“${finding.invoiceNo}” पर ${amount} की कटौती${reason}, पर यह इनवॉइस आपकी फ़ाइल में नहीं।`, action: "देखें कि यह इनवॉइस आपका है या नहीं। न हो तो कटौती वापस माँगें।" }
-        : { title: "भुगतान जो किसी इनवॉइस से नहीं जुड़ा", detail: `“${finding.invoiceNo}” पर ${amount} का भुगतान, पर यह इनवॉइस आपकी फ़ाइल में नहीं।`, action: "पता करें यह भुगतान किस इनवॉइस का है।" };
+        ? { title: "ऐसे इनवॉइस पर कटौती जो मिला नहीं", detail: `“${finding.invoiceNo}” पर ${amount} की कटौती${reason}, पर यह इनवॉइस आपकी फ़ाइल में नहीं।${could}`, action: ask ?? "देखें कि यह इनवॉइस आपका है या नहीं। न हो तो कटौती वापस माँगें।" }
+        : { title: "भुगतान जो किसी इनवॉइस से नहीं जुड़ा", detail: `“${finding.invoiceNo}” संदर्भ से ${amount} आए, पर यह इनवॉइस आपकी फ़ाइल में नहीं।${could}`, action: ask ?? "पता करें यह भुगतान किस इनवॉइस का है।" };
+    }
   }
 }
 

@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Architecture and data
 
 No new service is proposed. The validated use case fits the application that already exists.

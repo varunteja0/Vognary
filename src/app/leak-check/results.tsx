@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowUpRight, CircleAlert, CircleCheck, Columns3, Download, Hourglass, RotateCcw, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, CircleAlert, CircleCheck, CircleDashed, Columns3, Download, Hourglass, RotateCcw, TriangleAlert } from "lucide-react";
 import type { Sheet } from "@/lib/supplier/sheet";
-import { formatDay, formatRupees, type Finding, type InvoiceStatus, type LeakReport } from "@/lib/supplier/leak-check";
+import { formatDay, formatRupees, type Finding, type InvoiceStatus, type InvoiceSummary, type LeakReport } from "@/lib/supplier/leak-check";
 import type { SourceRef } from "@/lib/supplier/leak-import";
 import s from "./leak.module.css";
 
@@ -11,15 +11,25 @@ const ZERO = BigInt(0);
 const HUNDRED = BigInt(100);
 
 export type Skipped = { file: string; line: number; reason: string };
-type Filter = "all" | "red" | "yellow" | "waiting" | "paid-right";
+type Filter = "all" | "red" | "yellow" | "waiting" | "no-data" | "paid-right";
 
 const KIND_WORDS: Record<SourceRef["kind"], string> = { invoice: "Billed", receipt: "Received", deduction: "Cut", payment: "Paid" };
-const STATUS_WORDS: Record<InvoiceStatus, string> = { missing: "Money missing", check: "Check this", waiting: "Not due yet", "paid-right": "Paid right" };
+const STATUS_WORDS: Record<InvoiceStatus, string> = { missing: "Money missing", check: "Check this", "no-data": "Can’t tell yet", waiting: "Not due yet", "paid-right": "Paid right" };
+
+const LINK_WORDS: Record<InvoiceSummary["links"][number]["method"], string> = { po: "PO", grn: "goods receipt", narration: "narration", amount: "amount", digits: "digits" };
+const linkNote = (invoice: InvoiceSummary) =>
+  invoice.links.length ? `matched by ${[...new Set(invoice.links.map(l => LINK_WORDS[l.method]))].join(", ")}` : null;
+
+function pendingWhy(invoice: InvoiceSummary, paymentsThrough: string | null): string {
+  if (invoice.pending === "unlinked") return "An unlinked payment may cover it";
+  return paymentsThrough ? `Payments file ends ${formatDay(paymentsThrough)}` : "No payments file";
+}
 
 function StatusIcon({ status, size = 18 }: { status: InvoiceStatus; size?: number }) {
   if (status === "missing") return <CircleAlert size={size} aria-hidden />;
   if (status === "check") return <TriangleAlert size={size} aria-hidden />;
   if (status === "waiting") return <Hourglass size={size} aria-hidden />;
+  if (status === "no-data") return <CircleDashed size={size} aria-hidden />;
   return <CircleCheck size={size} aria-hidden />;
 }
 
@@ -174,6 +184,7 @@ export function Results({ report, sheets, skipped, terms, disputeDays, isSample,
     { key: "red", status: "missing", label: STATUS_WORDS.missing, sub: `${formatRupees(totals.red)} · ${plural(count("red"), "finding")}` },
     { key: "yellow", status: "check", label: STATUS_WORDS.check, sub: `${formatRupees(totals.yellow)} · ${plural(count("yellow"), "finding")}` },
     { key: "waiting", status: "waiting", label: STATUS_WORDS.waiting, sub: `${formatRupees(totals.waiting)} · ${plural(totals.byStatus.waiting, "invoice")}` },
+    ...(totals.byStatus["no-data"] ? [{ key: "no-data" as const, status: "no-data" as const, label: STATUS_WORDS["no-data"], sub: `${formatRupees(totals.unverified)} · ${plural(totals.byStatus["no-data"], "invoice")}` }] : []),
     { key: "paid-right", status: "paid-right", label: STATUS_WORDS["paid-right"], sub: `${formatRupees(paidRightTotal)} · ${plural(totals.byStatus["paid-right"], "invoice")}` },
   ];
 
@@ -195,6 +206,7 @@ export function Results({ report, sheets, skipped, terms, disputeDays, isSample,
             : [
                 totals.yellow > ZERO ? `${formatRupees(totals.yellow)} more needs a check.` : "",
                 totals.waiting > ZERO ? `${formatRupees(totals.waiting)} is not due yet.` : "",
+                totals.unverified > ZERO ? `${formatRupees(totals.unverified)} can’t be checked until you add more payments.` : "",
                 `${plural(totals.byStatus["paid-right"], "invoice")} paid right.`,
               ].filter(Boolean).join(" ")}
         </p>
@@ -202,7 +214,7 @@ export function Results({ report, sheets, skipped, terms, disputeDays, isSample,
         <div
           className={s.ribbon}
           role="img"
-          aria-label={`Each block is one invoice, sized by amount: ${(["missing", "check", "waiting", "paid-right"] as const).map(st => `${totals.byStatus[st]} ${STATUS_WORDS[st].toLowerCase()}`).join(", ")}.`}
+          aria-label={`Each block is one invoice, sized by amount: ${(["missing", "check", "no-data", "waiting", "paid-right"] as const).filter(st => totals.byStatus[st]).map(st => `${totals.byStatus[st]} ${STATUS_WORDS[st].toLowerCase()}`).join(", ")}.`}
         >
           {invoices.map(invoice => (
             <span key={invoice.key} data-status={invoice.status} style={{ flexGrow: Number(invoice.billed / HUNDRED) }} title={`${invoice.invoiceNo} · ${formatRupees(invoice.billed)} · ${STATUS_WORDS[invoice.status]}`} />
@@ -234,18 +246,18 @@ export function Results({ report, sheets, skipped, terms, disputeDays, isSample,
             </span>
           </div>
 
-          {filter === "waiting" || filter === "paid-right" ? (
+          {filter === "waiting" || filter === "no-data" || filter === "paid-right" ? (
             shownInvoices.length ? (
               <table className={s.invoices}>
-                <thead><tr><th scope="col">Invoice</th><th scope="col">Billed</th><th scope="col">Cut</th><th scope="col">Paid</th><th scope="col">{filter === "waiting" ? "Due" : "Buyer"}</th></tr></thead>
+                <thead><tr><th scope="col">Invoice</th><th scope="col">Billed</th><th scope="col">Cut</th><th scope="col">Paid</th><th scope="col">{filter === "waiting" ? "Due" : filter === "no-data" ? "Why" : "Buyer"}</th></tr></thead>
                 <tbody>
                   {shownInvoices.map(i => (
                     <tr key={i.key}>
-                      <th scope="row">{i.invoiceNo}</th>
+                      <th scope="row">{i.invoiceNo}{linkNote(i) && <small>{linkNote(i)}</small>}</th>
                       <td>{formatRupees(i.billed)}</td>
                       <td>{formatRupees(i.cut)}</td>
                       <td>{formatRupees(i.paid)}</td>
-                      <td>{filter === "waiting" ? formatDay(i.dueDate) : i.buyer ?? "—"}</td>
+                      <td>{filter === "waiting" ? formatDay(i.dueDate) : filter === "no-data" ? pendingWhy(i, report.coverage.paymentsThrough) : i.buyer ?? "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -300,6 +312,9 @@ export function Results({ report, sheets, skipped, terms, disputeDays, isSample,
               {totals.receivedCoverage === 0 && <li>Add the buyer’s goods receipt report to check shortage cuts against what they recorded.</li>}
               {totals.tax > ZERO && <li>{formatRupees(totals.tax)} of tax withheld is not counted as missing. Match it to your TDS/TCS certificates.</li>}
               {report.numberOnlyMatches > 0 && <li>{plural(report.numberOnlyMatches, "row")} matched an invoice by its digits only, because the buyer dropped the prefix. Open See proof to confirm.</li>}
+              {totals.unverified > ZERO && <li>{report.coverage.paymentsThrough ? `Your payments file ends ${formatDay(report.coverage.paymentsThrough)}. Add later payments to check ${formatRupees(totals.unverified)} more.` : `Add your bank statement or payments file to check ${formatRupees(totals.unverified)} of invoices.`} Nothing is marked missing without it.</li>}
+              {report.coverage.datesMissing && <li>Your payments file has no dates, so we treated it as complete up to {formatDay(report.asOf)}. Add a payment date column if it is older.</li>}
+              {report.inferredLinks > 0 && <li>{plural(report.inferredLinks, "row")} had no usable invoice number, so we matched {report.inferredLinks === 1 ? "it" : "them"} by PO, goods receipt, bank narration or a unique amount. Each one says how it was matched.</li>}
               {totals.unmatchedPaid > ZERO && <li>{formatRupees(totals.unmatchedPaid)} of payments could not be linked to an invoice in your file.</li>}
               <li>Amounts come only from your files. Nothing is estimated.</li>
             </ul>

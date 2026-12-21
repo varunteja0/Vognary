@@ -1,4 +1,5 @@
-import { formatDay, formatPercent, formatRupees, type CutCategory, type Finding } from "./leak-check";
+import { formatDay, formatPercent, formatRupees } from "./format";
+import type { CutCategory, Finding } from "./leak-check";
 
 export type DisputeDraft = { subject: string; body: string; enclosures: string[] };
 
@@ -27,6 +28,10 @@ function request(finding: Finding): string {
     case "cut-over-terms":
       return `Our agreed terms allow ${f.basisPoints === undefined ? "a smaller cut" : formatPercent(f.basisPoints)}${f.allowed === undefined ? "" : ` (${formatRupees(f.allowed)})`}. Please reverse the extra ${amount}.`;
     case "cut-not-allowed": return `Our agreed terms do not allow this cut. Please reverse the ${amount}.`;
+    case "tax-check":
+      return f.cut !== undefined
+        ? `Please confirm the section you deducted tax under and share the TDS certificate for ${formatRupees(f.cut)}. If only ${f.allowed === undefined ? "the usual rate" : formatRupees(f.allowed)} applies, please refund the extra ${amount}.`
+        : `Please confirm whether the ${amount} difference is tax deducted at source, and share the TDS certificate.`;
     case "overpaid": return `You paid ${amount} more than was due. Please confirm whether we should adjust it against a later invoice.`;
     case "unmatched":
       return f.cut !== undefined

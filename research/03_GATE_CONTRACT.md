@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Discovery Sprint — Gate Contract (G1 / G2 / G3) + Ratchet Rule
 
 Signed off: scope = **P1 + P2 active** (machine-money trust rails; money-moment verification/counterfeit-reality), **P3 tokenization = watch-list only**. Frozen 2026-10-23.

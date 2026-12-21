@@ -925,6 +925,7 @@ export function digestEmail(digest: Digest, businessName: string): { subject: st
     `Received: ${formatRupees(digest.received)}`,
     `Missing: ${formatRupees(digest.missing)}`,
     `To check: ${formatRupees(digest.toCheck)}`,
+    ...(digest.unverified > BigInt(0) ? [`Cannot check until later payments are added: ${formatRupees(digest.unverified)}`] : []),
     `Recovered this week: ${formatRupees(digest.recovered)}`,
     `Waiting for a decision: ${digest.actions}`,
   ];

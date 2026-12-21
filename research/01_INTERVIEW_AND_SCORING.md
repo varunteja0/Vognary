@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Discovery Sprint — Interview Scripts & Evidence Scoring Sheet
 
 Scope: **Stage-A P1 (machine-money trust rails) + P2 (counterfeit-reality / money-moment verification). P3 tokenization = watch-list only.**

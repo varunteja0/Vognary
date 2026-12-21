@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Tier-4 Seat Matrix, Verified India Incident Library, Trader-World Anchor (2026-10-24)
 
 Companion to files 01–04. Produced as desk research only (no interviews). Use before Monday's outreach.

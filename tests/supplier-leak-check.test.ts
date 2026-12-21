@@ -184,7 +184,7 @@ test("penalties and promotions need checking; tax and fully reversed cuts do not
 });
 
 test("unpaid invoices turn red only after the payment terms", () => {
-  const records = [inv("A-1", 140000, { date: "2026-10-12" }), inv("A-2", 110000, { date: "2026-12-01" })];
+  const records = [inv("A-1", 140000, { date: "2026-10-12" }), inv("A-2", 110000, { date: "2026-12-01" }), inv("Z-1", 100), pay("Z-1", 100, { date: "2026-12-20" })];
   const report = runLeakCheck(records, settings);
   assert.deepEqual(types(report), ["unpaid:A-1:14000000"]);
   assert.equal(report.findings[0].daysLate, 40);
@@ -247,9 +247,11 @@ test("the synthetic sample files tell the expected story end to end", () => {
   assert.equal(rejected, 1);
   assert.equal(report.totals.invoiceCount, 16);
   assert.equal(formatRupees(report.totals.billed), "₹27,65,000");
-  assert.equal(formatRupees(report.totals.red), "₹1,75,000");
+  // MA-104's ₹1,40,000 gap shares a buyer with the unexplained ₹5,000 MA-199 cut, so only ₹1,35,000 is provably missing.
+  assert.equal(formatRupees(report.totals.red), "₹1,70,000");
   assert.equal(formatRupees(report.totals.yellow), "₹33,800");
-  assert.deepEqual(report.totals.byStatus, { missing: 4, check: 5, waiting: 1, "paid-right": 6 });
+  assert.deepEqual(report.totals.byStatus, { missing: 4, check: 5, "no-data": 0, waiting: 1, "paid-right": 6 });
+  assert.equal(report.totals.unverified, BigInt(0));
   assert.equal(report.numberOnlyMatches, 1);
   assert.ok(report.findings.every(f => f.daysLeft === null || f.daysLeft > 0), "sample deadlines stay open");
 });

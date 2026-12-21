@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # The "Spectacle" Frame — verified ceiling test & decision (2026-10-25)
 
 Purpose: the founder demanded "a spectacular product that moves billions; no other company sustains for one day; people find us and love us; we never beg them to buy." This file tests that demand against verified evidence and states the resulting decision.

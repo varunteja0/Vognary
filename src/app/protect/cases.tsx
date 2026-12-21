@@ -22,7 +22,7 @@ import {
 import type { CaseStatus } from "@/lib/supplier/digest";
 import { draftDispute } from "@/lib/supplier/dispute";
 import { findingText, type UiKey } from "@/lib/supplier/i18n";
-import { formatRupees } from "@/lib/supplier/leak-check";
+import { formatRupees } from "@/lib/supplier/format";
 import type { CaseAction, CaseEvent, CaseView, SupplierWorkspace } from "@/lib/supplier/workspace-types";
 import { callSupplier, parseRupees } from "./api";
 import { PHOTO_KEY, type Ctx } from "./store";

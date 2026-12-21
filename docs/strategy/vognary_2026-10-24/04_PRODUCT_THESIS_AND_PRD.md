@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Product thesis and PRD for the thing worth testing
 
 This PRD is not a build order. It becomes a build order only after the 2026-11-07 gate in `06_VALIDATION_AND_DISCOVERY.md` passes. Until then the engineering scope is zero.

@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Competitive gap and source ledger
 
 **Conclusion: hypothesis narrows. Demand is not validated.**

@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Roadmap and tasks
 
 Code is not a task in the first 14 days. A task that changes `src/`, `infra/postgres/`, billing, or auth is out of scope until the founder accepts the relevant gate in writing. This file is the sequence. It does not authorize the work by itself.

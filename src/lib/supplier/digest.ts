@@ -21,6 +21,8 @@ export type Digest = {
   received: bigint;
   missing: bigint;
   toCheck: bigint;
+  /** Overdue invoices that cannot be judged because the payment records stop too early. */
+  unverified: bigint;
   /** Findings nobody has opened a case for yet. */
   actions: number;
   newFindings: Finding[];
@@ -56,6 +58,7 @@ export function buildDigest(input: {
     received: input.records.filter(record => record.kind === "payment" && inWindow(record.date)).reduce((sum, record) => sum + record.amount, ZERO),
     missing: input.report.totals.red,
     toCheck: input.report.totals.yellow,
+    unverified: input.report.totals.unverified,
     actions: input.report.findings.filter(finding => !caseByFinding.has(finding.id)).length,
     newFindings: previous ? input.report.findings.filter(finding => !previous.has(finding.id)) : [],
     dueSoon: input.report.findings

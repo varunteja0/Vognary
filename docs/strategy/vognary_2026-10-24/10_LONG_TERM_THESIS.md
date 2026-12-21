@@ -1,3 +1,5 @@
+> **Operating motto: Take smart risks. Do not play safe.** Bound the downside.
+
 # Long-term thesis
 
 This file is allowed to be ambitious. It is not allowed to be a plan. Nothing here is funded. Nothing here is a reason to skip the 14-day gate.
