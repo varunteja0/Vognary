@@ -15,6 +15,8 @@ const publicPagePaths = new Set([
   "/privacy",
   "/terms",
   "/start",
+  "/shortages",
+  "/leak-check",
   "/demo",
   "/pay",
   "/offline",
@@ -65,6 +67,13 @@ const retiredModeHtml = `<!doctype html>
 export function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
+  if (process.env.VOGNARY_SUPPLIER_PREVIEW === "1") {
+    if (pathname === "/") return NextResponse.rewrite(new URL("/shortages", request.url));
+    if (pathname === "/demo" || pathname === "/start" || pathname === "/pay") {
+      return NextResponse.redirect(new URL(pathname === "/pay" ? "/#pilot" : "/#review", request.url));
+    }
+  }
+
   if (pathname === "/index.md") {
     const url = request.nextUrl.clone();
     url.pathname = "/api/agent-home";
@@ -83,7 +92,9 @@ export function proxy(request: NextRequest) {
     || pathname === "/login"
     || pathname === "/profile"
     || pathname.startsWith("/profile/")
-    || pathname.startsWith("/billing/");
+    || pathname.startsWith("/billing/")
+    || pathname === "/protect"
+    || pathname.startsWith("/protect/");
 
   if (!isSensitiveProductPath) {
     if (!publicPagePaths.has(pathname)

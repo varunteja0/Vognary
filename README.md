@@ -33,6 +33,62 @@ The product freeze and live evidence state are authoritative in [THE-LAW](docs/T
 
 ## Local development
 
+### Supplier shortage verification candidate
+
+Run `npm run dev:supplier` and open `http://127.0.0.1:3000/`. The switch
+`VOGNARY_SUPPLIER_PREVIEW=1` serves the synthetic supplier front door and
+routes `/demo`, `/start` and `/pay` to the review or inquiry section. With the
+switch off, the existing product stays in place and the candidate page and
+packet endpoint return 404. No database, account or merchant credentials are needed.
+
+Follow example S05 from buyer report to signed receipt to partial reversal.
+Changing the evidence clears the prior choice; choose a next step to download
+the server-generated review. All cases are independent examples. Reload clears
+the selections. The proposed supplier price isn't a checkout or an entitlement.
+The default inquiry opens a draft in the visitor's email app. Only after
+approval for contact collection, `VOGNARY_SUPPLIER_CONTACT=1` enables the
+consent-based `/api/waitlist` form; configure approved lead storage first.
+An unpersisted response is not a lead. Never submit customer shipment data.
+
+Run `VOGNARY_SUPPLIER_PREVIEW=1 npm run test:e2e -- supplier-shortage`
+against a fresh local server to exercise this mode.
+
+The same switch serves the Leak Check at `/leak-check`. A supplier adds what
+they billed and what the buyer paid, with optional receipt and deduction files,
+as CSV or Excel. The browser matches them and lists each shortfall with the
+cited source row, a likely cause and the dispute deadline when a window is set.
+Files are read only in the browser; nothing is uploaded or stored, and reload
+clears everything. "Try with sample files" loads four synthetic files. Run
+`VOGNARY_SUPPLIER_PREVIEW=1 npm run test:e2e -- supplier-leak-check` to exercise it.
+
+The same switch also opens the saved Revenue Protection workspace at `/protect`.
+It needs PostgreSQL with migration 0078 applied, a signed-in workspace member and
+`VOGNARY_SUPPLIER_WORKSPACE_IDS`. That setting is a comma-separated list of workspace
+ids. `*` allows every workspace, but only outside production. In production, each
+listed workspace also needs the independent security assessment cleared. When any
+check fails, the page and the `/api/supplier/*` routes return 404.
+
+The workspace has these views:
+
+- This week
+- Money to chase
+- Cases: open, sent, buyer's answer and money back, with a dispute letter and an evidence packet
+- Files: CSV, Excel or Tally XML, with a 60-day trial that starts at the first saved file
+- Buyer terms
+- Patterns
+- Dispatch proof
+- Settings: business name, default buyer terms, language, the weekly email, and deleting all supplier data
+
+`/protect/capture` is the phone page for dispatch photos. When the phone is offline,
+photos wait in the browser and upload when it reconnects. English and Hindi are both
+supported. The recheck job `GET /api/internal/supplier/recheck` takes the `CRON_SECRET`.
+The weekly email is sent only on Mondays (India time), and only when
+`VOGNARY_SUPPLIER_DIGEST_EMAIL=1` is set and Resend is configured.
+
+Use synthetic files only. Run
+`VOGNARY_SUPPLIER_PREVIEW=1 VOGNARY_E2E_DEV_LOGIN_EMAIL=… VOGNARY_E2E_DEV_LOGIN_CODE=… npm run test:e2e -- supplier-protect`
+against a dev server started with the same development login and `VOGNARY_SUPPLIER_WORKSPACE_IDS=*`.
+
 ### Source-to-resolution Books candidate
 
 The September 6 local candidate adds a Zoho Books India bill-review workflow in

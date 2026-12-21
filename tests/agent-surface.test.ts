@@ -46,6 +46,8 @@ const NON_PUBLIC_PAGES = new Set([
   "/login",
   "/profile",
   "/billing/return",
+  "/protect",
+  "/protect/capture",
 ]);
 
 test("every public page route is registered for agent content negotiation", () => {

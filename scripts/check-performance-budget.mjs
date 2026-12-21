@@ -10,6 +10,7 @@ const rootManifestUrl = new URL("build-manifest.json", nextRoot);
 const userFacingRoutes = [
   "/", "/demo", "/start", "/login", "/app", "/pay", "/security", "/billing/return",
   "/profile", "/verify", "/offline", "/about", "/contact", "/privacy", "/terms", "/brand",
+  "/protect", "/protect/capture", "/leak-check", "/shortages",
 ];
 const routes = userFacingRoutes.map((route) => {
   const segment = route === "/" ? "" : route;

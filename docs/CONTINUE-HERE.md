@@ -1,4 +1,4 @@
-# CONTINUE HERE — live handoff (2026-09-09)
+# CONTINUE HERE — live handoff (2026-12-21)
 
 > **Operating sequence: Make it work. Make it perfect. Make it fast. Make it cheap.**
 > **Strategy rule: Take smart risks. Do not play safe.** Pursue asymmetric,
@@ -10,9 +10,78 @@
 > Loop WPs: [`docs/execution/phase-b-loop-shipping.md`](execution/phase-b-loop-shipping.md).
 > History: [`docs/execution/scoreboard.md`](execution/scoreboard.md) and `docs/archive/`.
 
-## 2026-09-09 - Core launch repairs verified locally; external gates remain closed
+## 2026-12-21 — Supplier Revenue Protection workspace (local, synthetic)
 
 **THIS BLOCK IS THE ONLY LIVE INSTRUCTION.**
+
+**Scoreboard row:** Business validation and distribution (Make it work; no score change)
+**Loop step:** reconciliation
+
+**WHAT IS TRUE**
+- On 2026-12-21 the founder asked for every phase of the revenue-protection plan to be implemented. It is all uncommitted on `main`, behind `VOGNARY_SUPPLIER_PREVIEW=1`. It covers:
+  - the saved workspace at `/protect`;
+  - the phone dispatch-photo page at `/protect/capture`;
+  - [migration 0078](../infra/postgres/migrations/0078_supplier_revenue_protection.sql);
+  - the `/api/supplier/*` routes;
+  - the recheck job at `/api/internal/supplier/recheck`.
+
+  The [README](../README.md#supplier-shortage-verification-candidate) explains how to run it. Access also needs a signed-in member, and the workspace must be listed in `VOGNARY_SUPPLIER_WORKSPACE_IDS`. In production, the workspace must also have cleared the security assessment. If any check fails, the page and routes return 404.
+- The workspace has eight views: This week, Money to chase, Cases, Files, Buyer terms, Patterns, Dispatch proof and Settings. It supports English and Hindi.
+  - Files accepts CSV, Excel or Tally XML.
+  - Each case runs found → sent → buyer's answer → money back, with a dispute letter and an evidence packet.
+  - Findings come from deterministic engines in `src/lib/supplier/`, and each one cites its source rows.
+- Gate results from runs on 2026-12-21:
+  - lint and typecheck: clean.
+  - tokens, claims, brand and research checks: pass.
+  - `npm test`: 1,447 of 1,450 pass. The 3 failures (301, 302, 1259) are the pre-existing Commitment Control and doc-rule failures; the 46 supplier unit tests all pass.
+  - `tests/postgres/supplier-routes.test.ts`: passes.
+  - Supplier e2e (protect, leak-check and shortage): 12 of 12 pass on desktop and mobile.
+  - `npm run build`: passes.
+- `perf:budget` now watches 20 routes, including `/protect`, `/protect/capture`, `/leak-check` and `/shortages`, and all 20 pass without any limit raised. `/protect` is at 216,346 B of 220,000 B JS and 14,918 B of 15,000 B CSS.
+  - Turbopack ships lazy-view CSS with the first paint, so every workspace view shares one stylesheet, [`protect.module.css`](../src/app/protect/protect.module.css).
+  - `/protect/capture` keeps its own lean stylesheet.
+
+**WHAT IS NOT TRUE**
+- No customer, real file or real buyer has used this. Every record so far is synthetic. Nothing is deployed, committed or provider-connected. There are no marketplace, ERP, bank or Tally live connectors.
+- The 60-day trial is product behaviour, not founder-approved terms. A free trial is not paid validation and must never be counted as one.
+- The weekly email does not send unless `VOGNARY_SUPPLIER_DIGEST_EMAIL=1` is set and Resend is configured.
+- The `/protect` CSS budget has 82 B of headroom. Any new style there needs an equal cut first.
+- Competitors named in the block below still exist. This build does not change that.
+
+**NEXT HUMAN ACTIONS:**
+1. Commission the independent security assessment, and approve whether real supplier files may be received at all.
+2. Decide the trial terms and the supplier price, and verify repeated buyer-deduction cases in ten buyer conversations before making any offer.
+3. Resolve hosting, legal and release gates before any workspace is listed in production.
+
+**HARD STOP:** No real financial intake, deployment, payment, retailer submission, spend or autonomous outreach. Do not use the Control payment link for this candidate.
+
+## 2026-12-21 — Supplier shortage verification candidate
+
+> **SUPERSEDED 2026-12-21** — see the block above.
+
+**Scoreboard row:** Business validation and distribution (Make it work; no score change)
+**Loop step:** reconciliation
+
+**WHAT IS TRUE**
+- On 2026-12-21 the founder requested implementation of the supplier shortage direction. Scope on `main`: a reversible, synthetic Amazon wholesale supplier candidate. One controller decides whether a shortage deduction needs evidence, correction or dispute review. The proof is the residual after linked reversals and a review packet, not money recovered.
+- `npm run dev:supplier` opens the preview at `/` (see [local setup](../README.md#supplier-shortage-verification-candidate)). The [engine](../src/lib/supplier/verify.ts) and [fixed examples](../src/lib/supplier/examples.ts) power the [desk](../src/app/shortages/review-desk.tsx) and [packet](../src/app/api/shortages/packet/route.ts). S05 compares the original report, signed receipt and partial reversal. The email draft is the default; keep storage of contact requests off until approved.
+- On 2026-12-21 the founder chose to start Phase 1 of the revenue-protection plan with synthetic data behind the flag. The flagged [Leak Check](../src/app/leak-check/leak-check-app.tsx) at `/leak-check` matches billed, received, deducted and paid CSV or Excel files in the browser with the deterministic [engine](../src/lib/supplier/leak-check.ts). Each finding cites its source row. Nothing is uploaded or stored. Its unit and e2e tests pass ([unit](../tests/supplier-leak-check.test.ts), [e2e](../tests/e2e/supplier-leak-check.spec.ts)).
+- The proposed one-month INR 14,999 price tests interest only. The existing Commitment Control contract, private workspaces and all September release holds remain in effect.
+
+**WHAT IS NOT TRUE**
+- Public research is not buyer acceptance. There is no verified supplier purchase, activation, provider access or permission to accept customer financial documents.
+- The Indian supplier-deduction space is not empty. As of 2026-12-21, public pages show quick-commerce reconciliation and dispute drafting from [ForceSight](https://forcesight.ai/quick-commerce-reconciliation/), [Datavio](https://datavio.co/) and [VipraTech](https://vipratech.in/use-cases/quick-commerce-deductions/). India deduction rates are vendor-reported only and not measured by us.
+- Leak Check is not a free trial, saved workspace, case tracker or recovery record. It has no persistence, accounts or real-file intake approval. A 60-day free trial is a founder proposal that has not been approved and must not be counted as paid validation.
+
+**NEXT HUMAN ACTIONS:**
+1. Verify repeated buyer cases and approve separate supplier terms, pricing and delivery capacity before making offers. Record ten comparable offers and two cleared payments before adopting the pivot.
+2. Resolve the September hosting, release, assurance, legal and operator gates before activation.
+
+**HARD STOP:** No real financial intake, payment, submission to a retailer, deployment, spend or autonomous outreach. Do not use the Control payment link for this candidate.
+
+## 2026-09-09 - Core launch repairs verified locally; external gates remain closed
+
+> **SUPERSEDED 2026-12-21** — see the block above.
 
 **Scoreboard row:** Trust, Product UX, Backend Readiness and Production Activation evidence; no numeric score or commercial metric movement
 **Loop step:** reconciliation

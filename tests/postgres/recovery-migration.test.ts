@@ -197,7 +197,7 @@ test("0076 preserves legacy meaning, leaves prior Books captures unbound, and re
       } finally { client.release(); }
       assert.equal((await pool.query("select to_regclass('recovery_provider_bill_links') as relation")).rows[0].relation, null);
       assert.equal((await pool.query("select count(*)::text as count from information_schema.columns where table_name='commitment_control_proposals' and column_name='amount_basis'")).rows[0].count, "0");
-      assert.equal(runMigrations(connectionString).applied.at(-1)?.id, "0077_control_provider_bill_admission_guards");
+      assert.equal(runMigrations(connectionString).applied.at(-1)?.id, "0078_supplier_revenue_protection");
       assert.deepEqual(runMigrations(connectionString).applied, []);
       const after = (await pool.query("select to_jsonb(proposal) as proposal,(select to_jsonb(snapshot) from zoho_books_snapshots snapshot where sequence=$2) as snapshot from commitment_control_proposals proposal where id=$1", [proposalId, sequence])).rows[0];
       assert.deepEqual(after.proposal, { ...before.proposal, amount_basis: null });
@@ -206,7 +206,7 @@ test("0076 preserves legacy meaning, leaves prior Books captures unbound, and re
       await assert.rejects(() => pool.query("update zoho_books_snapshots set grant_id=gen_random_uuid(),organization_id='100001' where sequence=$1", [sequence]), /immutable/i);
       await assert.rejects(() => pool.query("update commitment_control_proposals set amount_basis='GROSS_BILLED_TOTAL_PER_CHARGE' where id=$1", [proposalId]), /cannot be updated/i);
       const backup = await readRecoveryBackupVerification(pool);
-      assert.equal(backup.migrationHead, "0077_control_provider_bill_admission_guards");
+      assert.equal(backup.migrationHead, "0078_supplier_revenue_protection");
       assert.equal(backup.recoveryWorkspaceCounts.recovery_provider_bill_links, "0");
       assert.equal(backup.recoveryWorkspaceCounts.zoho_books_grants, "0");
     } finally { await pool.end(); }
@@ -313,7 +313,10 @@ test("0077 preserves 0076 history and refuses new null-cap comparisons against o
       } finally { rollback.release(); }
       assert.equal((await pool.query("select to_regproc('validate_control_gross_approval_cap') as guard")).rows[0].guard, null);
       assert.deepEqual(await history(), before);
-      assert.deepEqual(runMigrations(connectionString).applied, [{ id: "0077_control_provider_bill_admission_guards", mode: "applied-migration" }]);
+      assert.deepEqual(runMigrations(connectionString).applied, [
+        { id: "0077_control_provider_bill_admission_guards", mode: "applied-migration" },
+        { id: "0078_supplier_revenue_protection", mode: "applied-migration" },
+      ]);
       assert.deepEqual(runMigrations(connectionString).applied, []);
       assert.deepEqual(await history(), before);
       assert.equal((await pool.query("select checksum from schema_migrations where id='0076_control_provider_bills'")).rows[0].checksum, oldChecksum);
@@ -510,15 +513,15 @@ test("the real migration runner installs and records the Recovery receipt inbox 
 }, async () => {
   await withDisposableDatabase("recovery_fresh", async (connectionString) => {
     const result = runMigrations(connectionString);
-      assert.equal(result.applied.at(-1)?.id, "0077_control_provider_bill_admission_guards");
+      assert.equal(result.applied.at(-1)?.id, "0078_supplier_revenue_protection");
 
     const pool = createPool(connectionString);
     try {
       const migrations = await pool.query<{ id: string }>(
         `select id from schema_migrations order by id`,
       );
-        assert.equal(migrations.rows.at(-1)?.id, "0077_control_provider_bill_admission_guards");
-      assert.equal(migrations.rows.length, 77);
+        assert.equal(migrations.rows.at(-1)?.id, "0078_supplier_revenue_protection");
+      assert.equal(migrations.rows.length, 78);
       await assertRecoveryRelations(pool);
       const phaseA = await pool.query<{
         milestone_columns: number;
@@ -867,6 +870,7 @@ test("the real migration runner upgrades an existing 0022 database through Recov
       { id: "0075_zoho_books_dispositions", mode: "applied-migration" },
       { id: "0076_control_provider_bills", mode: "applied-migration" },
       { id: "0077_control_provider_bill_admission_guards", mode: "applied-migration" },
+      { id: "0078_supplier_revenue_protection", mode: "applied-migration" },
     ]);
 
     const verifyPool = createPool(connectionString);
@@ -1090,6 +1094,7 @@ test("the real migration runner upgrades 0027 through 0028 without dropping Reco
       { id: "0075_zoho_books_dispositions", mode: "applied-migration" },
       { id: "0076_control_provider_bills", mode: "applied-migration" },
       { id: "0077_control_provider_bill_admission_guards", mode: "applied-migration" },
+      { id: "0078_supplier_revenue_protection", mode: "applied-migration" },
     ]);
     const pool = createPool(connectionString);
     try {
@@ -1625,6 +1630,7 @@ test("0029 installs over historical cross-workspace rows without rewriting owner
       { id: "0075_zoho_books_dispositions", mode: "applied-migration" },
       { id: "0076_control_provider_bills", mode: "applied-migration" },
       { id: "0077_control_provider_bill_admission_guards", mode: "applied-migration" },
+      { id: "0078_supplier_revenue_protection", mode: "applied-migration" },
       ]);
 
       const ownership = await pool.query<{ decision_workspace: string; item_workspace: string }>(
@@ -1892,6 +1898,7 @@ test("0030 leaves historical cross-workspace rows untouched and they remain cuto
       { id: "0075_zoho_books_dispositions", mode: "applied-migration" },
       { id: "0076_control_provider_bills", mode: "applied-migration" },
       { id: "0077_control_provider_bill_admission_guards", mode: "applied-migration" },
+      { id: "0078_supplier_revenue_protection", mode: "applied-migration" },
       ]);
 
       const ownership = await pool.query<{
@@ -2123,6 +2130,7 @@ test("upgrading from 0030 through 0033 cannot insert fee rows until 0034 sets fi
       { id: "0075_zoho_books_dispositions", mode: "applied-migration" },
       { id: "0076_control_provider_bills", mode: "applied-migration" },
       { id: "0077_control_provider_bill_admission_guards", mode: "applied-migration" },
+      { id: "0078_supplier_revenue_protection", mode: "applied-migration" },
     ]);
     const pool = createPool(connectionString);
     try {
@@ -2312,6 +2320,7 @@ test("upgrading a genuinely frozen 0037 notice retries through the real store an
       { id: "0075_zoho_books_dispositions", mode: "applied-migration" },
       { id: "0076_control_provider_bills", mode: "applied-migration" },
       { id: "0077_control_provider_bill_admission_guards", mode: "applied-migration" },
+      { id: "0078_supplier_revenue_protection", mode: "applied-migration" },
     ]);
     const retryOutput = execFileSync(
       process.execPath,
@@ -2495,6 +2504,7 @@ test("0042 purges legacy workspace.activated rows that 0041 would have preserved
       { id: "0075_zoho_books_dispositions", mode: "applied-migration" },
       { id: "0076_control_provider_bills", mode: "applied-migration" },
       { id: "0077_control_provider_bill_admission_guards", mode: "applied-migration" },
+      { id: "0078_supplier_revenue_protection", mode: "applied-migration" },
     ]);
 
     const helperOutput = execFileSync(
@@ -2615,6 +2625,7 @@ test("0043 requires a semantic-version marker so old-style activations cannot be
       { id: "0075_zoho_books_dispositions", mode: "applied-migration" },
       { id: "0076_control_provider_bills", mode: "applied-migration" },
       { id: "0077_control_provider_bill_admission_guards", mode: "applied-migration" },
+      { id: "0078_supplier_revenue_protection", mode: "applied-migration" },
     ]);
 
     const after = createPool(connectionString);
@@ -2817,6 +2828,7 @@ test("production-upgrade rehearsal from 0030 preserves Recovery facts through 00
       "0075_zoho_books_dispositions",
       "0076_control_provider_bills",
       "0077_control_provider_bill_admission_guards",
+      "0078_supplier_revenue_protection",
     ]);
 
     const after = createPool(connectionString);

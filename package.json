@@ -9,6 +9,7 @@
   "packageManager": "npm@10.9.8",
   "scripts": {
     "dev": "next dev",
+    "dev:supplier": "VOGNARY_SUPPLIER_PREVIEW=1 next dev --hostname 127.0.0.1",
     "build": "next build",
     "perf:budget": "node scripts/check-performance-budget.mjs",
     "perf:lighthouse": "node scripts/check-lighthouse.mjs",

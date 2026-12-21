@@ -7,6 +7,7 @@ import { NextRequest } from "next/server";
 
 import { POST as auditPost } from "../src/app/api/audit/route";
 import { DELETE as profileDelete } from "../src/app/api/profile/route";
+import { POST as supplierCasesPost } from "../src/app/api/supplier/cases/route";
 import { rejectCrossSiteMutation } from "../src/lib/server/request-security";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -70,6 +71,20 @@ const guardedMutationRoutes: Array<[string, number]> = [
   ["src/app/api/workspaces/route.ts", 1],
 ];
 
+// Supplier routes share one guard: runSupplierRoute rejects cross-site requests before rate limits, sessions or bodies.
+const supplierGuardedRoutes: Array<[string, number]> = [
+  ["src/app/api/supplier/cases/[caseId]/route.ts", 1],
+  ["src/app/api/supplier/cases/route.ts", 1],
+  ["src/app/api/supplier/check/route.ts", 1],
+  ["src/app/api/supplier/data/route.ts", 1],
+  ["src/app/api/supplier/dispatches/route.ts", 1],
+  ["src/app/api/supplier/rules/[buyerKey]/route.ts", 1],
+  ["src/app/api/supplier/rules/route.ts", 1],
+  ["src/app/api/supplier/settings/route.ts", 1],
+  ["src/app/api/supplier/sources/[sourceId]/route.ts", 1],
+  ["src/app/api/supplier/sources/route.ts", 1],
+];
+
 const mutationExceptions = [
   "src/app/api/billing/webhooks/razorpay/route.ts",
   "src/app/api/connectors/[id]/webhook/route.ts",
@@ -84,6 +99,7 @@ const mutationExceptions = [
   "src/app/api/internal/autopilot/execute/route.ts",
   "src/app/api/internal/autopilot/providers/[providerId]/disable/route.ts",
   "src/app/api/internal/savings-verification/due/run/route.ts",
+  "src/app/api/internal/supplier/recheck/route.ts",
   "src/app/api/internal/sync-jobs/[id]/run/route.ts",
   "src/app/api/internal/sync-jobs/due/run/route.ts",
   "src/app/api/internal/sync-jobs/route.ts",
@@ -158,13 +174,29 @@ test("allows configured canonical origin behind a deployment proxy", () => {
 });
 
 test("browser-facing mutation route inventory is exhaustively guarded", () => {
-  const expectedMutationRoutes = [...guardedMutationRoutes.map(([route]) => route), ...mutationExceptions].sort();
+  const expectedMutationRoutes = [
+    ...guardedMutationRoutes.map(([route]) => route),
+    ...supplierGuardedRoutes.map(([route]) => route),
+    ...mutationExceptions,
+  ].sort();
   assert.deepEqual(findMutationRoutes(), expectedMutationRoutes, "every new mutation route needs an explicit CSRF decision");
 
   for (const [route, expectedCalls] of guardedMutationRoutes) {
     const source = readRoute(route);
     assert.match(source, /from ["']@\/lib\/server\/request-security["']/, `${route} must import the shared guard`);
     assert.equal(count(source, "rejectCrossSiteMutation(request);"), expectedCalls, `${route} must guard every mutation handler`);
+  }
+});
+
+test("supplier mutation routes all pass through the shared guard, which rejects cross-site requests first", () => {
+  const guard = readFileSync(path.join(root, "src/lib/server/supplier-route.ts"), "utf8");
+  const body = guard.slice(guard.indexOf("export async function runSupplierRoute"));
+  assert.match(body, /^export async function runSupplierRoute[^{]*\{\s*const crossSite = rejectCrossSiteMutation\(request\);\s*if \(crossSite\) return crossSite;/, "runSupplierRoute must reject cross-site requests before anything else");
+
+  for (const [route, handlers] of supplierGuardedRoutes) {
+    const source = readRoute(route);
+    assert.equal(count(source, "runSupplierRoute(request,"), handlers, `${route} must run every handler through runSupplierRoute`);
+    assert.doesNotMatch(source, /request\.(?:json|text|formData|arrayBuffer)\s*\(/, `${route} must read bodies only inside the guarded handler helpers`);
   }
 });
 
@@ -234,6 +266,14 @@ test("representative public and cookie-authenticated routes reject before parsin
   }));
   assert.equal(profileResponse.status, 403);
   assert.equal((await profileResponse.json()).code, "cross_site_request");
+
+  const supplierResponse = await supplierCasesPost(new Request("https://vognary.test/api/supplier/cases", {
+    method: "POST",
+    headers: crossSiteHeaders,
+    body: "not-json",
+  }));
+  assert.equal(supplierResponse.status, 403);
+  assert.equal((await supplierResponse.json()).code, "cross_site_request");
 });
 
 function findMutationRoutes() {

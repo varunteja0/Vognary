@@ -45,6 +45,7 @@ export const requiredAutopilotIntegrityMigrations = [
   "0075_zoho_books_dispositions",
   "0076_control_provider_bills",
   "0077_control_provider_bill_admission_guards",
+  "0078_supplier_revenue_protection",
 ];
 export const pre0057IntegrityMigrations = requiredAutopilotIntegrityMigrations.filter(
   (migration) =>
@@ -68,7 +69,8 @@ export const pre0057IntegrityMigrations = requiredAutopilotIntegrityMigrations.f
     && migration !== "0074_zoho_books_incident_generations"
     && migration !== "0075_zoho_books_dispositions"
     && migration !== "0076_control_provider_bills"
-    && migration !== "0077_control_provider_bill_admission_guards",
+    && migration !== "0077_control_provider_bill_admission_guards"
+    && migration !== "0078_supplier_revenue_protection",
 );
 export const requiredAutopilotIntegrityTriggers = [
   "control_evaluation_amount_basis",
@@ -114,10 +116,18 @@ export const requiredAutopilotIntegrityTriggers = [
   "recovery_provider_bill_lineage_required",
   "recovery_provider_bill_no_commitment",
   "recovery_provider_bill_no_evaluation",
+  "supplier_case_events_immutable",
+  "supplier_cases_guard",
+  "supplier_checks_immutable",
+  "supplier_dispatch_photos_immutable",
+  "supplier_dispatches_immutable",
+  "supplier_rows_immutable",
+  "supplier_sources_guard",
 ].sort();
 export const pre0057IntegrityTriggers = requiredAutopilotIntegrityTriggers.filter(
   (trigger) => !trigger.startsWith("commitment_control_") && !trigger.startsWith("zoho_books_")
-    && !trigger.startsWith("control_") && !trigger.startsWith("recovery_provider_bill_"),
+    && !trigger.startsWith("control_") && !trigger.startsWith("recovery_provider_bill_")
+    && !trigger.startsWith("supplier_"),
 );
 
 export const requiredAutopilotAuditCountKeys = [
@@ -246,7 +256,7 @@ function verificationProfile(value) {
   }
   return {
     profile,
-    migrationHead: "0077_control_provider_bill_admission_guards",
+    migrationHead: "0078_supplier_revenue_protection",
     requiredMigrations: [requiredRecoveryMigration, ...requiredAutopilotIntegrityMigrations],
     integrityMigrations: requiredAutopilotIntegrityMigrations,
     requiredTriggers: requiredAutopilotIntegrityTriggers,

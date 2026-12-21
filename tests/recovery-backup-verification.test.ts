@@ -22,7 +22,7 @@ import {
 function verification(auditFacts: Record<string, string> = {}) {
   return {
     profile: "current",
-    migrationHead: "0077_control_provider_bill_admission_guards",
+    migrationHead: "0078_supplier_revenue_protection",
     requiredMigration: requiredRecoveryMigration,
     requiredIntegrityMigrations: [...requiredAutopilotIntegrityMigrations],
     integrityTriggers: [...requiredAutopilotIntegrityTriggers],
@@ -37,7 +37,7 @@ test("scheduled backup resolves only an exact supported deployed schema head", a
   for (const [head, profile] of [
     ["0026_recovery_inbound_retention", "pre-0053"],
     ["0056_decision_cycle_expected_amount", "pre-0057"],
-    ["0077_control_provider_bill_admission_guards", "current"],
+    ["0078_supplier_revenue_protection", "current"],
   ]) {
     const queries: string[] = [];
     const client = { query: async (sql: string) => { queries.push(sql); return { rows: [{ id: head }] }; } };
@@ -58,7 +58,7 @@ test("profile selection never downgrades an explicit request or skips integrity 
   const head = "0056_decision_cycle_expected_amount";
   const client = { query: async (sql: string) => ({ rows: sql.includes("order by id desc") ? [{ id: head }] : [] }) };
   assert.equal(await resolveBackupVerificationProfile(client, "current"), "current");
-  await assert.rejects(readRecoveryBackupVerification(client, "current"), /current backup requires 0077/);
+  await assert.rejects(readRecoveryBackupVerification(client, "current"), /current backup requires 0078/);
   const selected = await resolveBackupVerificationProfile(client, "deployed");
   await assert.rejects(readRecoveryBackupVerification(client, selected), /missing required migrations/);
   await assert.rejects(resolveBackupVerificationProfile(client, "arbitrary"), /Unknown backup verification profile/);
