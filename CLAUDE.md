@@ -13,3 +13,8 @@
 **Phase B (loop product):** [docs/execution/phase-b-loop-shipping.md](docs/execution/phase-b-loop-shipping.md)
 
 Commitment Control is canonical: proposal → policy → human authorization → reconciliation. Do not invent parallel roadmaps, payments, or autonomous action. Raise the minimum scoreboard row. Cite-or-shut-up AI. India-first.
+
+
+## Shared memory
+
+Cross-tool memory for Grok, OpenClaw, Codex, ChatGPT, OpenCode, VS Code, and Claude is the Obsidian vault `/Users/varuntejachunduri/Documents/OpenClaw Memory`. Read `SHARED_MEMORY.md` and this repo's project page there. This file remains the authority for code in this repository. Do not delete existing notes, reports, or source files. Do not copy credentials or customer records into the vault.

@@ -17,6 +17,7 @@
 /corpus/statement-fixtures
 /corpus/receipt-fixtures
 /.playwright-cli
+/.playwright-mcp
 /output
 
 # local tooling artifacts

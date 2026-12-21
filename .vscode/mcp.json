@@ -13,9 +13,5 @@
   // Note: the Copilot harness supports only local MCP servers that need no
   // authentication. Playwright (stdio, no auth) qualifies.
   "servers": {
-    "playwright": {
-      "command": "npx",
-      "args": ["-y", "@microsoft/mcp-server-playwright"]
-    }
   }
 }

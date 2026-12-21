@@ -115,3 +115,8 @@ Single Next.js 16 app (`vognary-web`). Standard commands live in `README.md` and
 - **Tests:** `npm test` (unit) must run with `DATABASE_URL` **unset**.
   `npm run test:postgres` needs `DATABASE_URL` + the dev secrets above and a running
   Postgres with a `CREATEDB` role.
+
+
+## Shared memory
+
+Cross-tool memory for Grok, OpenClaw, Codex, ChatGPT, OpenCode, VS Code, and Claude is the Obsidian vault `/Users/varuntejachunduri/Documents/OpenClaw Memory`. Read `SHARED_MEMORY.md` and this repo's project page there. This file remains the authority for code in this repository. Do not delete existing notes, reports, or source files. Do not copy credentials or customer records into the vault.

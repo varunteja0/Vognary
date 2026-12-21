@@ -1,9 +1,8 @@
 ---
 name: astra-frontend-rebuild
 description: "Rebuild Vognary's complete public and authenticated product experience with an original identity, real working interactions, and verified release evidence."
-agent: agent
+disable-model-invocation: true
 ---
-
 # GPT-6 Astra: Vognary Total Product Experience Rebuild
 
 This is the founder's September 6, 2026 design reset. Select GPT-6 Astra in the host application's model picker if that exact model is available. A prompt cannot select an unavailable model, and the agent must not claim that another model ran. This file intentionally does not hard-code an unverified model identifier.
