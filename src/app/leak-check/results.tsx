@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { ArrowUpRight, CircleAlert, CircleCheck, CircleDashed, Columns3, Download, Hourglass, RotateCcw, TriangleAlert } from "lucide-react";
 import type { Sheet } from "@/lib/supplier/sheet";
 import { formatDay, formatRupees, type Finding, type InvoiceStatus, type InvoiceSummary, type LeakReport } from "@/lib/supplier/leak-check";
@@ -20,9 +21,10 @@ const LINK_WORDS: Record<InvoiceSummary["links"][number]["method"], string> = { 
 const linkNote = (invoice: InvoiceSummary) =>
   invoice.links.length ? `matched by ${[...new Set(invoice.links.map(l => LINK_WORDS[l.method]))].join(", ")}` : null;
 
-function pendingWhy(invoice: InvoiceSummary, paymentsThrough: string | null): string {
+function pendingWhy(invoice: InvoiceSummary, coverage: LeakReport["coverage"]): string {
   if (invoice.pending === "unlinked") return "An unlinked payment may cover it";
-  return paymentsThrough ? `Payments file ends ${formatDay(paymentsThrough)}` : "No payments file";
+  if (coverage.datesMissing) return "Payment dates missing";
+  return coverage.paymentsThrough ? "No dated payment for this buyer through the due date" : "No payments file";
 }
 
 function StatusIcon({ status, size = 18 }: { status: InvoiceStatus; size?: number }) {
@@ -41,11 +43,11 @@ function csvCell(value: string): string {
 }
 const plainRupees = (paise: bigint) => `${paise / HUNDRED}.${(paise % HUNDRED).toString().padStart(2, "0")}`;
 
-function downloadFindings(report: LeakReport) {
+function downloadFindings(report: LeakReport, isSample: boolean) {
   const rows = [
     ["Status", "Amount (INR)", "Invoice", "Buyer", "What happened", "Details", "What to do", "Dispute by", "Proof rows"],
     ...report.findings.map(f => [
-      f.tone === "red" ? "Money missing" : "Check this",
+      `${isSample ? "Synthetic example: " : ""}${f.tone === "red" ? "Looks missing" : "Check this"}`,
       plainRupees(f.amount),
       f.invoiceNo,
       f.buyer ?? "",
@@ -60,7 +62,7 @@ function downloadFindings(report: LeakReport) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `leak-check-${report.asOf}.csv`;
+  link.download = `${isSample ? "sample-" : ""}leak-check-${report.asOf}.csv`;
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -159,10 +161,10 @@ export function Results({ report, sheets, skipped, terms, disputeDays, isSample,
   terms: number;
   disputeDays: number | null;
   isSample: boolean;
-  onTerms: (n: number) => void;
-  onDisputeDays: (n: number | null) => void;
-  onColumns: () => void;
-  onStartOver: () => void;
+  onTerms?: (n: number) => void;
+  onDisputeDays?: (n: number | null) => void;
+  onColumns?: () => void;
+  onStartOver?: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [buyer, setBuyer] = useState("");
@@ -176,6 +178,7 @@ export function Results({ report, sheets, skipped, terms, disputeDays, isSample,
 
   const byBuyer = <T extends { buyer: string | null }>(items: T[]) => (buyer ? items.filter(i => (i.buyer ?? "Buyer not named") === buyer) : items);
   const shownFindings = byBuyer(findings).filter(f => filter === "all" || f.tone === filter);
+  const compact = isSample && !onStartOver && filter === "all" && !buyer && shownFindings.length > 3;
   const shownInvoices = byBuyer(invoices).filter(i => i.status === filter);
   const count = (tone: "red" | "yellow") => findings.filter(f => f.tone === tone).length;
   const paidRightTotal = invoices.filter(i => i.status === "paid-right").reduce((a, i) => a + i.billed, ZERO);
@@ -190,13 +193,15 @@ export function Results({ report, sheets, skipped, terms, disputeDays, isSample,
 
   return (
     <div className={`${s.wrap} ${s.results}`}>
-      {isSample && <p className={s.sampleNote} role="note">Sample files with made-up buyers and amounts. Press Start over to check your own files.</p>}
+      {isSample && <p className={s.sampleNote} role="note">Sample files with made-up buyers and amounts. {onStartOver ? "Press Start over to check your own files." : "No uploads. Open “See proof” to inspect a source row. These are not customer recoveries."}</p>}
       <section className={s.verdictBlock} aria-labelledby="verdict">
         <p className={s.eyebrow}>Checked {formatDay(report.asOf)} · {plural(totals.invoiceCount, "invoice")} · {formatRupees(totals.billed)} billed</p>
         {totals.invoiceCount === 0 ? (
           <h1 id="verdict" className={s.verdict} tabIndex={-1}>No invoices could be read.</h1>
         ) : totals.red > ZERO ? (
           <h1 id="verdict" className={s.verdict} tabIndex={-1}><span className={s.missing}>{formatRupees(totals.red)}</span> looks missing.</h1>
+        ) : totals.unverified > ZERO ? (
+          <h1 id="verdict" className={s.verdict} tabIndex={-1}>Can’t tell yet.</h1>
         ) : (
           <h1 id="verdict" className={s.verdict} tabIndex={-1}>Nothing looks missing.</h1>
         )}
@@ -206,7 +211,7 @@ export function Results({ report, sheets, skipped, terms, disputeDays, isSample,
             : [
                 totals.yellow > ZERO ? `${formatRupees(totals.yellow)} more needs a check.` : "",
                 totals.waiting > ZERO ? `${formatRupees(totals.waiting)} is not due yet.` : "",
-                totals.unverified > ZERO ? `${formatRupees(totals.unverified)} can’t be checked until you add more payments.` : "",
+                totals.unverified > ZERO ? `${formatRupees(totals.unverified)} is unverified. ${report.coverage.datesMissing ? "Add payment dates to check the balance." : "Check payment dates and invoice references."}` : "",
                 `${plural(totals.byStatus["paid-right"], "invoice")} paid right.`,
               ].filter(Boolean).join(" ")}
         </p>
@@ -257,25 +262,37 @@ export function Results({ report, sheets, skipped, terms, disputeDays, isSample,
                       <td>{formatRupees(i.billed)}</td>
                       <td>{formatRupees(i.cut)}</td>
                       <td>{formatRupees(i.paid)}</td>
-                      <td>{filter === "waiting" ? formatDay(i.dueDate) : filter === "no-data" ? pendingWhy(i, report.coverage.paymentsThrough) : i.buyer ?? "—"}</td>
+                      <td>{filter === "waiting" ? formatDay(i.dueDate) : filter === "no-data" ? pendingWhy(i, report.coverage) : i.buyer ?? "—"}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             ) : <p className={s.empty}>No invoices in this group{buyer ? " for this buyer" : ""}. Choose another group above.</p>
           ) : shownFindings.length ? (
-            <div className={s.findings}>{shownFindings.map(f => <FindingCard key={f.id} finding={f} rows={rows} />)}</div>
+            <div className={s.findings}>
+              {(compact ? shownFindings.slice(0, 3) : shownFindings).map(f => <FindingCard key={f.id} finding={f} rows={rows} />)}
+              {compact && <details>
+                <summary>Show {shownFindings.length - 3} more sample findings</summary>
+                <div className={s.findings}>{shownFindings.slice(3).map(f => <FindingCard key={f.id} finding={f} rows={rows} />)}</div>
+              </details>}
+            </div>
           ) : (
-            <p className={s.empty}>{findings.length === 0 && totals.invoiceCount > 0 ? "Every invoice matches what the buyer received, cut and paid." : `Nothing in this group${buyer ? " for this buyer" : ""}. Choose another group above.`}</p>
+            <p className={s.empty}>{!findings.length && totals.invoiceCount > 0
+              ? totals.unverified > ZERO ? "Choose “Can’t tell yet” above to see which invoices need evidence."
+                : totals.waiting > ZERO ? "Some invoices are not due yet." : "No differences found in the available records."
+              : `Nothing in this group${buyer ? " for this buyer" : ""}. Choose another group above.`}</p>
           )}
         </section>
 
         <aside className={s.side} aria-label="Settings and summary">
-          <section className={s.panel} aria-labelledby="terms-title">
+          {onTerms && onDisputeDays ? <section className={s.panel} aria-labelledby="terms-title">
             <h2 id="terms-title">Your terms</h2>
             <NumberField label="Buyer pays within" value={terms} onChange={n => n !== null && onTerms(n)} help="Days after the invoice date. Invoices younger than this are not due yet." />
             <NumberField label="Disputes allowed within" value={disputeDays} optional onChange={onDisputeDays} help="Days after a cut or short payment. Leave blank if you don’t know; deadlines appear once it is set." />
-          </section>
+          </section> : <section className={s.panel} aria-labelledby="terms-title">
+            <h2 id="terms-title">Sample terms</h2>
+            <p>Payment due in {terms} days. Dispute window: {disputeDays} days.</p>
+          </section>}
 
           {report.causes.length > 0 && (
             <section className={s.panel} aria-labelledby="causes-title">
@@ -312,11 +329,11 @@ export function Results({ report, sheets, skipped, terms, disputeDays, isSample,
               {totals.receivedCoverage === 0 && <li>Add the buyer’s goods receipt report to check shortage cuts against what they recorded.</li>}
               {totals.tax > ZERO && <li>{formatRupees(totals.tax)} of tax withheld is not counted as missing. Match it to your TDS/TCS certificates.</li>}
               {report.numberOnlyMatches > 0 && <li>{plural(report.numberOnlyMatches, "row")} matched an invoice by its digits only, because the buyer dropped the prefix. Open See proof to confirm.</li>}
-              {totals.unverified > ZERO && <li>{report.coverage.paymentsThrough ? `Your payments file ends ${formatDay(report.coverage.paymentsThrough)}. Add later payments to check ${formatRupees(totals.unverified)} more.` : `Add your bank statement or payments file to check ${formatRupees(totals.unverified)} of invoices.`} Nothing is marked missing without it.</li>}
-              {report.coverage.datesMissing && <li>Your payments file has no dates, so we treated it as complete up to {formatDay(report.asOf)}. Add a payment date column if it is older.</li>}
+              {totals.unverified > ZERO && <li>Unverified balances are not counted as missing. Check each buyer’s payment records through the due date.</li>}
+              {report.coverage.datesMissing && <li>Your payments file has no dates. We counted the credits but cannot tell how current the file is.</li>}
               {report.inferredLinks > 0 && <li>{plural(report.inferredLinks, "row")} had no usable invoice number, so we matched {report.inferredLinks === 1 ? "it" : "them"} by PO, goods receipt, bank narration or a unique amount. Each one says how it was matched.</li>}
               {totals.unmatchedPaid > ZERO && <li>{formatRupees(totals.unmatchedPaid)} of payments could not be linked to an invoice in your file.</li>}
-              <li>Amounts come only from your files. Nothing is estimated.</li>
+              <li>{isSample ? "The amounts come from fictional sample records." : "The amounts come from your files."}</li>
             </ul>
             {skipped.length > 0 && (
               <details className={s.skipped}>
@@ -327,12 +344,14 @@ export function Results({ report, sheets, skipped, terms, disputeDays, isSample,
           </section>
 
           <div className={s.sideActions}>
-            <button type="button" className={s.primary} onClick={() => downloadFindings(report)} disabled={findings.length === 0}><Download size={17} aria-hidden /> Download findings</button>
-            <button type="button" className={s.quiet} onClick={onColumns}><Columns3 size={17} aria-hidden /> Check columns</button>
-            <button type="button" className={s.quiet} onClick={onStartOver}><RotateCcw size={17} aria-hidden /> Start over</button>
+            <button type="button" className={s.primary} onClick={() => downloadFindings(report, isSample)} disabled={findings.length === 0}><Download size={17} aria-hidden /> Download findings</button>
+            {onColumns && <button type="button" className={s.quiet} onClick={onColumns}><Columns3 size={17} aria-hidden /> Check columns</button>}
+            {onStartOver && <button type="button" className={s.quiet} onClick={onStartOver}><RotateCcw size={17} aria-hidden /> Start over</button>}
           </div>
-          <a className={s.cta} href="/protect">Check every payment run, not just this one. <b>Open your workspace <ArrowUpRight size={16} aria-hidden /></b></a>
-          <a className={s.navLink} href="/shortages#pilot">No workspace yet? Talk to us</a>
+          {onStartOver ? <>
+            <a className={s.cta} href="/protect">Check every payment run, not just this one. <b>Open your workspace <ArrowUpRight size={16} aria-hidden /></b></a>
+            <a className={s.navLink} href="/shortages#pilot">No workspace yet? Talk to us</a>
+          </> : <Link className={s.cta} href="/#review">Follow a sample deduction <b>Review the shipment <ArrowUpRight size={16} aria-hidden /></b></Link>}
         </aside>
       </div>
     </div>

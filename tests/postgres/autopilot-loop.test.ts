@@ -19,6 +19,12 @@ import { getRecoveryHome, submitRecoveryEvidence } from "../../src/lib/server/re
 
 const databaseConfigured = Boolean(process.env.DATABASE_URL);
 
+// These fixtures queue August notices for September renewals.
+test.beforeEach(t => {
+  if (!("mock" in t)) throw new Error("Receipt timeline requires a test context");
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-08-24T00:00:00Z") });
+});
+
 test("standing mandate shadows OpenAI, protects AWS, never executes, and revoke withdraws candidates", {
   skip: databaseConfigured ? false : "DATABASE_URL is required for PostgreSQL integration tests.",
 }, async () => {

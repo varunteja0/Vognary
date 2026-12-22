@@ -4,11 +4,13 @@
 > category-defining, falsifiable outcomes with bounded downside; it does not
 > confuse incremental polish with progress. See [THE-LAW](docs/THE-LAW.md).
 
-Vognary is Commitment Control for India-first 20–100 person AI-native companies: propose an obligation, see cited exposure and policy, then a named human freezes a cap. Recovery remains the evidence foundation that later proves the outcome.
+Vognary leads with **Revenue Protection for suppliers**. At `/` or `/shortages`, review a fictional buyer deduction against a signed item receipt and a partial reversal. At `/leak-check`, inspect the sample ledger behind each finding. An open difference is not confirmed debt or recovered cash.
+
+The supplier release is sample-only: no enrollment, customer files, buyer submissions or payments. `/control` preserves the separate Commitment Control pilot for India-first 20–100 person AI-native companies. Its terms and checkout do not apply to suppliers.
 
 The product is public but not yet operationally proven. No paid Control pilot has completed the production proposal-to-authorization-to-reconciliation loop, so this repository must not be read as customer, distribution, or automatic-receipt proof.
 
-## Current product loop
+## Commitment Control pilot loop
 
 1. Sign in.
 2. Add billing receipts the company already has (paste, file, or photo).
@@ -33,13 +35,14 @@ The product freeze and live evidence state are authoritative in [THE-LAW](docs/T
 
 ## Local development
 
-### Supplier shortage verification candidate
+### Local supplier development preview (synthetic data only)
 
 Run `npm run dev:supplier` and open `http://127.0.0.1:3000/`. The switch
 `VOGNARY_SUPPLIER_PREVIEW=1` serves the synthetic supplier front door and
 routes `/demo`, `/start` and `/pay` to the review or inquiry section. With the
-switch off, the existing product stays in place and the candidate page and
-packet endpoint return 404. No database, account or merchant credentials are needed.
+switch off or in a production build, the public review and ledger use only fixed
+examples. The packet endpoint accepts only a known example and review choice.
+No database, account or merchant credentials are needed for the public walkthrough.
 
 Follow example S05 from buyer report to signed receipt to partial reversal.
 Changing the evidence clears the prior choice; choose a next step to download
@@ -64,9 +67,9 @@ clears everything. "Try with sample files" loads four synthetic files. Run
 The same switch also opens the saved Revenue Protection workspace at `/protect`.
 It needs PostgreSQL with migration 0078 applied, a signed-in workspace member and
 `VOGNARY_SUPPLIER_WORKSPACE_IDS`. That setting is a comma-separated list of workspace
-ids. `*` allows every workspace, but only outside production. In production, each
-listed workspace also needs the independent security assessment cleared. When any
-check fails, the page and the `/api/supplier/*` routes return 404.
+ids. `*` is development/test only. Production blocks the workspace and supplier
+APIs even with a flag and listed workspace. Future activation requires a separate
+release decision and independent security clearance. Trial behavior below is not an offer.
 
 The workspace has these views:
 
@@ -111,7 +114,8 @@ No credentials belong in Git or chat. The existing runtime also requires
 `TOKEN_ENCRYPTION_KEY`, `SESSION_SECRET`, and `CRON_SECRET`.
 
 The worker route is `/api/internal/zoho-books/due/run`: GET requires the cron
-secret; POST requires the internal secret. The UI's reload button reads saved
+secret; POST requires the internal secret. `vercel.json` schedules one daily run at 02:15 UTC.
+The UI's reload button reads saved
 observations, not the provider. See the [source operating contract](docs/production-activation-runbook.md#zoho-books-local-candidate---2026-09-06).
 
 Terminal recovery requires `ZOHO_BOOKS_OPERATOR_USER_ID` naming an accountable

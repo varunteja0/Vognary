@@ -19,6 +19,7 @@ test("the public endpoints expose complete agent-readable contracts without Java
   expect(visibleText.length).toBeGreaterThanOrEqual(500);
   expect(html.match(/<h1\b/gi)?.length).toBe(1);
   expect(html.match(/<h2\b/gi)?.length ?? 0).toBeGreaterThanOrEqual(2);
+  expect(visibleText).toMatch(/Revenue Protection for suppliers/i);
   expect(visibleText).toMatch(/Commitment Control/i);
 
   const jsonLdMatch = html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/);
@@ -124,7 +125,7 @@ test("the server-rendered landing has no skipped heading levels", async ({ reque
 });
 
 test("the landing demonstrates the decision loop and preserves the synthetic bill evaluation", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/control");
 
   const heading = page.getByRole("heading", {
     level: 1,
@@ -182,7 +183,7 @@ test("the landing demonstrates the decision loop and preserves the synthetic bil
 test("the mobile landing keeps the primary action visible without overflow", async ({ page }) => {
   for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 812 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(viewport);
-    await page.goto("/");
+    await page.goto("/control");
     const primary = page.getByRole("link", { name: "Try a spending decision", exact: true });
     await expect(primary).toBeVisible();
     const actionBottom = await primary.evaluate((element) => element.getBoundingClientRect().bottom);

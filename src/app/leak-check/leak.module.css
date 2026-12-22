@@ -323,9 +323,8 @@
 .legend [data-status="no-data"] > svg { color: var(--muted); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .stage, .verdictBlock { animation: rise var(--motion-emphasis) var(--ease-enter) both; }
+  .stage { animation: rise var(--motion-emphasis) var(--ease-enter) both; }
   .ribbon { animation: sweep 900ms var(--ease-freeze) 120ms both; }
-  .legend, .board { animation: rise var(--motion-emphasis) var(--ease-enter) 260ms both; }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 @keyframes sweep { from { clip-path: inset(0 100% 0 0 round var(--space-3)); } to { clip-path: inset(0 0 0 0 round var(--space-3)); } }

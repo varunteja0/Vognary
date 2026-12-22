@@ -1,4 +1,4 @@
-import LaunchLanding from "./launch-landing";
+import { SupplierLanding } from "./shortages/supplier-landing";
 
 export const revalidate = 3600;
 
@@ -8,14 +8,14 @@ const jsonLd = {
   "@id": "https://www.vognary.com/#software",
   name: "Vognary",
   applicationCategory: "BusinessApplication",
-  applicationSubCategory: "Commitment Control",
+  applicationSubCategory: "Supplier Revenue Protection",
   operatingSystem: "Web",
   url: "https://www.vognary.com/",
-  description: "Vognary is Commitment Control: propose a spend, see cited exposure and policy, then a named human freezes a cap and expiry. Later receipts prove observed cost; outcome observations stay labelled as user-entered.",
+  description: "Review buyer deductions against shipment records, receipts and reversals in a sample supplier ledger. No uploads or sign-in.",
   featureList: [
-    "User-entered proposals labeled as assumptions",
-    "Cited existing exposure and versioned policy",
-    "Named human authorization with a frozen cap",
+    "Sample shipment and receipt comparison",
+    "Deduction review after partial reversals",
+    "Example invoices with source rows",
   ],
   provider: {
     "@type": "Organization",
@@ -53,7 +53,7 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
-      <LaunchLanding />
+      <SupplierLanding />
     </>
   );
 }

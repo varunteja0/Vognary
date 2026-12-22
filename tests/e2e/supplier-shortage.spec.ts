@@ -2,7 +2,31 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test.skip(process.env.VOGNARY_SUPPLIER_PREVIEW !== "1", "Requires the supplier candidate");
+const preview = process.env.VOGNARY_SUPPLIER_PREVIEW === "1";
+
+test("public review and ledger use only synthetic records", async ({ page, request }) => {
+  test.skip(preview, "Public build only");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const path of ["/shortages", "/"]) {
+    await page.goto(path);
+    await expect(page.getByText(/Sample records only/)).toBeVisible();
+    await expect(page.locator("form, input, textarea, #pilot, a[href='/pay']")).toHaveCount(0);
+  }
+  await page.getByRole("link", { name: "Sample ledger" }).press("Enter");
+  await expect(page.getByRole("note")).toContainText("No uploads");
+  await expect(page.locator("input, form, textarea, a[href='/protect'], a[href='/pay']")).toHaveCount(0);
+  await expect(page.getByRole("article")).toHaveCount(3);
+  await page.getByText(/Show \d+ more sample findings/).press("Enter");
+  const finding = page.getByRole("article").filter({ hasText: "MA-104" }).filter({ hasText: "Not paid after the due date" });
+  await finding.getByText(/^See proof/).press("Enter");
+  await expect(finding.getByRole("listitem")).toContainText("sample-sales-register.csv · row");
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download findings" }).click()]);
+  expect(await readFile(await file.path(), "utf8")).toContain("Synthetic example:");
+  for (const path of ["/protect", "/protect/capture", "/api/supplier/workspace"]) {
+    expect((await request.get(path)).status(), path).toBe(404);
+  }
+  expect((await request.post("/api/supplier/sources")).status()).toBe(404);
+});
 
 test("changed evidence needs a new choice before exporting the residual", async ({ page }) => {
   await page.goto("/");
@@ -31,6 +55,7 @@ test("changed evidence needs a new choice before exporting the residual", async 
 });
 
 test("pilot inquiry never uses the existing checkout or confirms an unpersisted contact", async ({ page }) => {
+  test.skip(!preview, "Development preview only");
   await page.goto("/pay");
   await expect(page).toHaveURL(/\/#pilot$/);
   await page.getByLabel("What slows your team down?").selectOption("Partial or repeated reversals");

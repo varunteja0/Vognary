@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("evaluation entry, pilot terms, sign-in and support distinguish the only approved purchase", async ({ page }, testInfo) => {
-  await page.goto("/");
+  await page.goto("/control");
   await expect(page.getByText("Commitment Control for India-first AI companies", { exact: true })).toBeVisible();
   await expect(page.getByText("The bill-review example is an evaluation, not a separate purchased service.")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("control-proposition.png"), fullPage: true });
@@ -30,7 +30,7 @@ test("evaluation entry, pilot terms, sign-in and support distinguish the only ap
 });
 
 test("public bill-example links describe fixed synthetic input, including the menu and footer", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/control");
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "Try the bill-review example", exact: true })).toHaveAttribute("href", "/start");
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   const menu = page.getByRole("dialog", { name: "Site menu" });

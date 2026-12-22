@@ -9,7 +9,7 @@ test("manual financial evidence is not exposed before sign-in", async ({ page })
 });
 
 test("landing walkthrough is explicitly illustrative and never presented as customer proof", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/control");
 
   await expect(page.getByRole("heading", { name: "Vognary", level: 1 })).toBeVisible();
   const request = page.locator(".home-scene .sheet");

@@ -3,7 +3,7 @@ import { syntheticDeskRecords } from "../../src/lib/synthetic-control-desk";
 import { formatExactMinorUnits } from "../../src/components/ui/money-value";
 
 test("public record amounts retain their actual observed or assumed provenance", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/control");
   for (const record of syntheticDeskRecords) {
     const { proposal, decision, reconciliations } = record.entry;
     const observed = reconciliations[0];

@@ -441,10 +441,11 @@ test("terminal outage delivers an operator incident and audited resume preserves
       const savedEnvironment = Object.fromEntries(Object.keys(configuration).map(key => [key, process.env[key]]));
       Object.assign(process.env, configuration);
       try {
-        context.mock.timers.enable({ apis: ["Date"], now: new Date("2026-09-08T00:00:00.000Z") });
         const { POST } = await import("../../src/app/api/workspaces/current/sources/zoho-books/route");
         const { createSessionCookie } = await import("../../src/lib/server/session");
         const cookie = await createSessionCookie({ userId: ownerId, workspaceId });
+        // Session expiry uses the database clock; only the sync runs on the fixture timeline.
+        context.mock.timers.enable({ apis: ["Date"], now: new Date("2026-09-08T00:00:00.000Z") });
         const resumed = await POST(new Request("http://localhost/api/workspaces/current/sources/zoho-books", { method: "POST", headers: { cookie: `${cookie.name}=${encodeURIComponent(cookie.value)}`, origin: "http://localhost", "content-type": "application/json", "X-Vognary-Workspace": workspaceId }, body: JSON.stringify({ action: "RESUME", incidentId: failed.connection!.incident!.id, revision: failed.connection!.revision }) }));
         assert.equal(resumed.status, 200);
       } finally {

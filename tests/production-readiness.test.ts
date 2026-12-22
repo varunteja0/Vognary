@@ -26,6 +26,13 @@ test("main automatic deployment stays enabled under the September 6 founder auth
   assert.equal(config.git?.deploymentEnabled?.main, true);
 });
 
+test("the Vercel Hobby deployment schedules every worker at most once per day", () => {
+  const { crons } = JSON.parse(read("vercel.json")) as { crons: { path: string; schedule: string }[] };
+  assert.ok(crons.some(job => job.path === "/api/internal/zoho-books/due/run"));
+  for (const job of crons) assert.match(job.schedule, /^(?:[0-5]?\d) (?:[01]?\d|2[0-3]) \* \* \*$/, job.path);
+  assert.equal(new Set(crons.map(job => job.path)).size, crons.length);
+});
+
 test("CI receipt webhook configuration rejects unsigned input through the real verifier", async () => {
   const workflow = parse(read(".github/workflows/ci.yml")) as {
     jobs: { validate: { env: { RESEND_INBOUND_WEBHOOK_SECRET: string } } };

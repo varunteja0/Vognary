@@ -45,7 +45,7 @@ const RECEIPTS: [string, number, string, number][] = [
 const CUTS: [string, number, string, string, number][] = [
   ["DN-501", 12, "SF-002", "Shortage", 12000], ["DN-502", 18, "SF-003", "Short received", 9000],
   ["DN-503", 15, "SF-005", "Fill rate penalty", 3000], ["DN-504", 20, "SF-006", "Shortage", 8000],
-  ["DN-504", 8, "SF-006", "Shortage", 8000], ["TDS-509", 11, "SF-009", "TDS u/s 194Q", 75],
+  ["DN-504", 8, "SF-006", "Shortage", 8000], ["TDS-509", 11, "SF-009", "TDS", 75],
   ["MA-DN-11", 6, "MA-102", "Display scheme Q3", 11000], ["MA-DN-12", 25, "MA-103", "Damaged in transit", 4800],
   ["MA-DN-13", 22, "MA-107", "Late delivery penalty", 9500], ["MA-DN-14", 9, "MA-107", "Late delivery penalty reversal", -9500],
   ["MA-DN-15", 14, "MA-199", "Listing fee", 5000],

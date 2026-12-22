@@ -81,12 +81,13 @@ test("login presents Google only as sign-in and exposes one primary Google actio
 });
 
 test("static layout metadata remains readiness-neutral", () => {
-  const metadataStart = layoutSource.indexOf("export const metadata");
+  const metadataStart = layoutSource.indexOf("const title =");
   const metadataEnd = layoutSource.indexOf("export const viewport");
   assert.ok(metadataStart >= 0 && metadataEnd > metadataStart);
   const metadataSource = layoutSource.slice(metadataStart, metadataEnd);
 
-  assert.match(metadataSource, /Vognary - Commitment Control for India-first AI companies/);
-  assert.match(metadataSource, /Commitment Control for India-first 20–100 person AI-native companies/);
+  assert.match(metadataSource, /Vognary - Revenue Protection for suppliers/);
+  assert.match(metadataSource, /sample invoices, receipts and reversals/);
+  assert.match(readFileSync("src/app/control/page.tsx", "utf8"), /Vognary - Commitment Control for India-first AI companies/);
   assert.doesNotMatch(metadataSource, /\b(?:forward(?:ed|ing)?|Gmail|bank|UPI|cancel(?:s|led|ling|lation|lations)?)\b/i);
 });

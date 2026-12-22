@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 test("the first-value path leads into the product without a cancel promise", async ({ page }) => {
   const failures = collectRuntimeFailures(page);
-  await page.goto("/");
+  await page.goto("/control");
 
   const primary = page.getByRole("link", { name: "Review the synthetic request" }).first();
   const evidence = page.getByRole("link", { name: "Try a synthetic bill-change review" }).first();
@@ -12,7 +12,8 @@ test("the first-value path leads into the product without a cancel promise", asy
   await evidence.click();
   await expect(page).toHaveURL(/\/start/);
   await expect(page.getByRole("heading", { name: "Supplier bill review", exact: true })).toBeVisible();
-  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.goto("/control");
   await expect(page.getByRole("link", { name: "Request a private audit" })).toHaveCount(0);
   expect(failures).toEqual([]);
 });

@@ -30,7 +30,7 @@ function request(finding: Finding): string {
     case "cut-not-allowed": return `Our agreed terms do not allow this cut. Please reverse the ${amount}.`;
     case "tax-check":
       return f.cut !== undefined
-        ? `Please confirm the section you deducted tax under and share the TDS certificate for ${formatRupees(f.cut)}. If only ${f.allowed === undefined ? "the usual rate" : formatRupees(f.allowed)} applies, please refund the extra ${amount}.`
+        ? `Please confirm the section, rate and taxable amount used and share the TDS certificate for ${formatRupees(f.cut)}.`
         : `Please confirm whether the ${amount} difference is tax deducted at source, and share the TDS certificate.`;
     case "overpaid": return `You paid ${amount} more than was due. Please confirm whether we should adjust it against a later invoice.`;
     case "unmatched":

@@ -73,8 +73,7 @@ test("packets require a fixed case and human choice, never caller-provided finan
   });
   const packet = (params: string) => GET(new Request(`https://vognary.test/api/shortages/packet?${params}`));
   process.env.VOGNARY_SUPPLIER_PREVIEW = "0";
-  assert.equal(packet("case=S09&choice=accept").status, 404);
-  process.env.VOGNARY_SUPPLIER_PREVIEW = "1";
+  assert.equal(packet("case=S09&choice=accept").status, 200);
   for (const params of ["case=S09", "case=other&choice=accept", "case=S09&choice=file",
     "case=S09&choice=accept&amount=123", "case=S09&case=S08&choice=accept"]) {
     assert.equal(packet(params).status, 400);

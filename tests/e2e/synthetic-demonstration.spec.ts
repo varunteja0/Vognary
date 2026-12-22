@@ -13,7 +13,7 @@ import { expect, test, type Page } from "@playwright/test";
 test("Journey 1 — a cold visitor reaches a frozen authorization and its outcome without an account", async ({ page }) => {
   const failures = collectRuntimeFailures(page);
 
-  await page.goto("/");
+  await page.goto("/control");
   // Ten-second comprehension: category, the literal promise, one command.
   await expect(page.getByRole("heading", { level: 1 }))
     .toContainText("Vognary");
@@ -137,7 +137,7 @@ test("Journey 4 — the buyer path states one current offer and never advertises
 });
 
 test("public agent surfaces answer every real page instead of a Markdown 404", async ({ request }) => {
-  for (const path of ["/", "/demo", "/pay", "/start", "/about", "/security"]) {
+  for (const path of ["/", "/shortages", "/leak-check", "/control", "/demo", "/pay", "/start", "/about", "/security"]) {
     const response = await request.get(path, { headers: { accept: "*/*" } });
     expect(response.status(), `${path} must be reachable by a non-HTML client`).toBe(200);
   }

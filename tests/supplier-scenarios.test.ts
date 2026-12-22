@@ -82,7 +82,10 @@ test("06 TDS netted silently from one payment is a tax check, not 'paid short wi
   assert.deepEqual(found(r), ["yellow:tax-check:TD-1:1000"]);
   const f = r.findings[0];
   assert.equal(f.category, "tax");
-  assert.match(f.detail, /Income-tax Act, 2025/);
+  assert.match(f.detail, /0\.1%/);
+  assert.match(f.detail, /cannot confirm/i);
+  assert.doesNotMatch(f.detail, /section 393/);
+  assert.equal(f.facts.section, undefined);
 });
 
 test("07 TDS shown on its own deduction row is tax withheld and raises nothing", () => {
@@ -101,11 +104,11 @@ test("09 a gap bigger than any TDS is still red", () => {
   assert.deepEqual(found(r), ["red:short-paid:SP-1:10000"]);
 });
 
-test("10 tax rules follow the law in force on the invoice date", () => {
+test("10 the current comparison rate does not assert an unverified statutory section", () => {
   assert.equal(withholdingRule("2026-03-31")?.section, "194Q");
   assert.equal(withholdingRule("2026-03-31")?.law, "Income-tax Act, 1961");
-  assert.equal(withholdingRule("2026-04-01")?.section, "393");
-  assert.equal(withholdingRule("2026-04-01")?.law, "Income-tax Act, 2025");
+  assert.equal(withholdingRule("2026-04-01")?.basisPoints, 10);
+  assert.equal(withholdingRule("2026-04-01")?.section, undefined);
   assert.equal(withholdingRule("2021-06-30"), null);
   const old = runLeakCheck([inv("TD-4", 1_000_000, { date: "2026-02-01" }), pay("TD-4", 999_000, { date: "2026-03-20" })], settings);
   assert.match(old.findings[0].detail, /194Q/);
@@ -157,11 +160,13 @@ test("15 a payment file that stops before the due date cannot prove non-payment"
   assert.equal(r.coverage.paymentsThrough, "2026-10-20");
 });
 
-test("15b a payment file with no dates is taken as up to date, and says so", () => {
-  const r = runLeakCheck([inv("XL-1", 30_000), pay("XL-1", 25_000, { date: null, buyer: BUYER }), inv("XL-2", 10_000, { buyer: "Fixture Mart Ltd" })], settings);
-  assert.deepEqual(found(r), ["red:short-paid:XL-1:5000"]);
+test("15b undated payments count towards a balance but cannot prove coverage", () => {
+  const r = runLeakCheck([inv("XL-1", 30_000), pay("XL-1", 25_000, { date: null }), inv("XL-2", 10_000, { buyer: "Fixture Mart Ltd" })], settings);
+  assert.deepEqual(found(r), []);
+  assert.equal(rupees(r.totals.unverified), 15_000);
+  assert.equal(status(r, "XL-1"), "no-data");
   assert.equal(status(r, "XL-2"), "no-data");
-  assert.deepEqual(r.coverage, { paymentsThrough: settings.asOf, datesMissing: true });
+  assert.deepEqual(r.coverage, { paymentsThrough: null, datesMissing: true });
   const dated = runLeakCheck([inv("XL-3", 30_000), pay("XL-3", 25_000, { date: "2026-10-05" }), pay("XL-3", 1_000, { date: null })], settings);
   assert.deepEqual(dated.coverage, { paymentsThrough: "2026-10-05", datesMissing: false });
   assert.equal(status(dated, "XL-3"), "no-data");

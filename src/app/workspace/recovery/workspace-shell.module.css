@@ -49,7 +49,6 @@
   color: var(--field-soft);
   text-align: left;
   cursor: pointer;
-  transition: background var(--motion-fast) var(--ease-standard);
 }
 .views > li > button:hover { background: var(--field-2); }
 .views > li > button[aria-current="page"] {
@@ -135,5 +134,4 @@
   .heading { margin-bottom: 1.25rem; font-size: 0.8125rem; }
   .rail nav :focus-visible { outline-color: var(--brand); }
 }
-@media (prefers-reduced-motion: reduce) { .views > li > button { transition: none; } }
 @media (forced-colors: active) { .views > li > button[aria-current="page"] { border: 2px solid Highlight; } }

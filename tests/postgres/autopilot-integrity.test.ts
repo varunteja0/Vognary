@@ -17,7 +17,7 @@ import {
   revokeStandingMandate,
   sendQueuedAutopilotNotices,
   setAutopilotNoticeSendInterleaveForTests,
-  signStandingMandate,
+  signStandingMandate as signMandate,
   vetoAutopilotCandidate,
 } from "../../src/lib/server/recovery-autopilot-store";
 import { drainAutopilotTestNoticeSends } from "../../src/lib/server/autopilot-mailer";
@@ -28,6 +28,19 @@ import { addUtcMonths } from "../../src/lib/recovery/billing-year";
 import { withdrawConsentGrant } from "../../src/lib/server/consent-store";
 
 const databaseConfigured = Boolean(process.env.DATABASE_URL);
+
+// Only the eligibility calculation uses the receipt timeline. Sessions, vetoes
+// and notice retention still run against the current database clock.
+async function onReceiptTimeline<T>(operation: () => Promise<T>) {
+  const clock = test.mock.method(Date, "now", () => Date.parse("2026-08-24T00:00:00Z"));
+  try {
+    return await operation();
+  } finally {
+    clock.mock.restore();
+  }
+}
+
+const signStandingMandate = (input: Parameters<typeof signMandate>[0]) => onReceiptTimeline(() => signMandate(input));
 
 async function seedWorkspace() {
   const pool = getDatabasePool();
@@ -2567,13 +2580,13 @@ test("source disconnect uses the canonical writer: no cohort before sign, retain
       expectedVersion: second.workspaceVersion,
       idempotencyKey: `integrity-disc-after-sign-${afterCohort.suffix}`,
     });
-    const cohortExists = await afterCohort.pool.query<{ n: string; started_at: Date }>(
-      `select count(*)::text as n, min(started_at) as started_at
+    const cohortExists = await afterCohort.pool.query<{ n: string; mature: boolean }>(
+      `select count(*)::text as n, min(started_at) < now() - interval '30 days' as mature
        from recovery_connected_mandate_cohort where workspace_id = $1`,
       [afterCohort.workspaceId],
     );
     assert.equal(cohortExists.rows[0]?.n, "1");
-    assert.ok(cohortExists.rows[0]!.started_at.getTime() < Date.now() - 30 * 24 * 60 * 60 * 1000);
+    assert.equal(cohortExists.rows[0]?.mature, true);
     const sourcesAfter = await afterCohort.pool.query<{ id: string }>(
       `select id::text from recovery_sources where workspace_id = $1 order by ingested_at asc, id asc`,
       [afterCohort.workspaceId],
@@ -2640,13 +2653,13 @@ test("source disconnect uses the canonical writer: no cohort before sign, retain
     assert.ok(shadowAfter.eligibleCandidates < shadowBefore.eligibleCandidates);
     let reconnectVersion = lastDisconnect.workspaceVersion;
     for (const source of sourcesAfter.rows) {
-      const reconnected = await reconnectRecoverySource({
+      const reconnected = await onReceiptTimeline(() => reconnectRecoverySource({
         workspaceId: afterCohort.workspaceId,
         actorUserId: afterCohort.ownerUserId,
         sourceId: source.id,
         expectedVersion: reconnectVersion,
         idempotencyKey: `integrity-disc-reconnect-${source.id}`,
-      });
+      }));
       reconnectVersion = reconnected.workspaceVersion;
       assert.ok(reconnected.disconnection.reconnectedAt);
     }

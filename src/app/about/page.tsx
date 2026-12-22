@@ -6,12 +6,12 @@ import { VognaryMark } from "../brand";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "What Vognary is building, how Commitment Control works, and the product boundaries that protect financial truth.",
+  description: "How Revenue Protection reviews sample supplier deductions and how the separate Commitment Control pilot works.",
   alternates: { canonical: "/about" },
   openGraph: {
     url: "/about",
     title: "About - Vognary",
-    description: "What Vognary is building, how Commitment Control works, and the product boundaries that protect financial truth.",
+    description: "How Revenue Protection reviews sample supplier deductions and how the separate Commitment Control pilot works.",
   },
 };
 
@@ -21,7 +21,7 @@ const principles = [
     body: "Important amounts, dates, changes, and expected charges remain tied to billing evidence the user intentionally provides. When the evidence cannot support a financial fact, Vognary leaves it unknown instead of filling the gap with a plausible answer. Proposal amounts remain user-entered assumptions until later receipts prove observed cost; a separately labelled outcome observation remains user-entered and unverified.",
   },
   {
-    heading: "A decision before the obligation",
+    heading: "Commitment Control, built around evidence",
     body: "Commitment Control records a proposed spend, cited existing exposure, and versioned policy, then a named owner or admin authorizes, caps, or declines. Policy annotates. It never auto-approves, auto-denies, purchases, or moves money.",
   },
   {
@@ -48,15 +48,12 @@ export default function AboutPage() {
         <article className="public-ledger">
           <header className="public-ledger-rail">
           <span className="folio" data-folio="Company">About</span>
-          <h1 className="mt-5 font-display text-4xl font-semibold leading-tight text-(--ink) sm:text-5xl">Commitment Control, built around evidence</h1>
+          <h1 className="mt-5 font-display text-4xl font-semibold leading-tight text-(--ink) sm:text-5xl">Revenue Protection for suppliers</h1>
           <p className="mt-5 text-sm leading-7 text-(--ink-soft)">
-            Vognary is built for India-first, 20–100 person AI-native companies that need a named human to authorize a new obligation before it exists, then prove later spend against that frozen cap. It starts with receipts and invoices the company already has. Recovery remains the evidence foundation; Control is the authorization desk.
+            When a buyer pays less than the invoice, compare what shipped, what was received and what was reversed. The public walkthrough uses fictional records only. An open deduction is not proof that the buyer owes money.
           </p>
           <div className="mt-6 grid gap-2">
-            {/* About answers "why does this refuse to decide for me". The honest
-                next step is to watch it refuse, or to ask a person — not to go
-                file a bill. */}
-            <Link href="/demo" className="btn btn-primary btn-lg">Review the synthetic request</Link>
+            <Link href="/#review" className="btn btn-primary btn-lg">Review a sample deduction</Link>
             <Link href="/contact" className="btn btn-ghost">Ask us a question</Link>
           </div>
           </header>
@@ -79,6 +76,15 @@ export default function AboutPage() {
             <div className="mt-5 flex flex-wrap gap-2.5">
               <Link href="/security" className="btn btn-ghost">Security and readiness</Link>
               <Link href="/privacy" className="btn btn-ghost">Privacy</Link>
+            </div>
+          </section>
+          <section className="public-band">
+            <h2 className="font-display text-xl font-semibold text-(--ink)">Separate pilot: Commitment Control</h2>
+            <p className="mt-3 text-sm leading-7 text-(--muted)">
+              For India-first, 20–100 person AI-native companies reviewing proposed spend. This pilot does not include Revenue Protection or supplier file access.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <Link href="/control" className="btn btn-ghost">Explore Commitment Control</Link>
               <Link href="/pay" prefetch={false} className="btn btn-ghost">Reserve the private pilot</Link>
             </div>
           </section>

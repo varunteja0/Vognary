@@ -6,9 +6,9 @@ import type { Review } from "./review";
 import s from "./supplier.module.css";
 
 type Choice = "accept" | "refer";
-type Props = { reviews: Review[]; steps: { key: string; label: string; review: Review }[] };
+type Props = { reviews: Review[]; steps: { key: string; label: string; review: Review }[]; preview: boolean };
 
-export function ReviewDesk({ reviews, steps }: Props) {
+export function ReviewDesk({ reviews, steps, preview }: Props) {
   const initialId = steps[0].review.id;
   const [selected, select] = useState(initialId);
   const [step, setStep] = useState(0);
@@ -99,7 +99,8 @@ export function ReviewDesk({ reviews, steps }: Props) {
                   heading.current?.focus({ preventScroll: true });
                   heading.current?.scrollIntoView({ block: "start" });
                 }}>Next case <ArrowRight size={16} /></button>
-                  : <a href="#pilot">Discuss a pilot <ArrowRight size={16} /></a>}
+                  : preview ? <a href="#pilot">Discuss a pilot <ArrowRight size={16} /></a>
+                    : <a href="/leak-check">Explore sample invoices <ArrowRight size={16} /></a>}
               </div>}
             </div>
           </article>

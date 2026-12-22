@@ -46,15 +46,19 @@ The requested Vognary path does not exist.
 
 export const agentHomepageMarkdown = `# Vognary
 
-> Commitment Control for India-first 20–100 person AI-native companies.
+> Revenue Protection for suppliers. Sample records only.
+
+Follow a [sample shipment](https://www.vognary.com/#review) from a buyer deduction to a signed receipt and partial reversal. Inspect [sample ledger rows](https://www.vognary.com/leak-check). An open deduction is not proof of debt or a recovery. Do not request or submit supplier files. There is no supplier checkout or enrollment.
+
+## Separate product: [Commitment Control](https://www.vognary.com/control)
 
 Vognary records a proposed obligation, cited existing exposure, and versioned policy, then a named human authorizes a frozen cap. Later Recovery receipts prove observed cost against that authorization. A separately labelled user-entered outcome observation can be compared with the frozen target; it is not independently verified evidence. Proposal amounts are user-entered assumptions until evidence cites them. If the evidence does not support a financial fact, Vognary leaves it unknown.
 
-This loop is the product. Vognary is not a live bank feed, mailbox-wide scanner, budgeting suite, procurement platform, or autonomous cancellation service. An authorization is a recorded human decision. It is not a purchase, a cancellation, or a payment.
+Vognary is not a live bank feed, mailbox-wide scanner, budgeting suite, procurement platform, or autonomous cancellation service. An authorization is a recorded human decision. It is not a purchase, a cancellation, or a payment.
 
 ${commitmentControlLoopMarkdown}
 
-## What Vognary does
+## What Vognary does in Commitment Control
 
 - Reads billing evidence that an authorized user intentionally pastes or uploads.
 - Groups cited observations into recurring vendor commitments used as exposure context.
@@ -64,13 +68,13 @@ ${commitmentControlLoopMarkdown}
 
 ## Best fit
 
-Vognary is designed for finance owners at India-first, 20–100 person AI-native companies that need a human decision before a new software, cloud, contractor, or campaign obligation exists.
+Commitment Control is designed for finance owners at India-first, 20–100 person AI-native companies that need a human decision before a new software, cloud, contractor, or campaign obligation exists.
 
 ## How to use it
 
 1. Open [Walk a synthetic decision](https://www.vognary.com/demo) to inspect the complete read-only loop. Every figure and identity there is a placeholder.
-2. Open [Add a bill](https://www.vognary.com/start) to cite billing evidence the user is authorized to share.
-3. Sign in to remember the evidence and open the Control desk.
+2. Open the [synthetic bill review](https://www.vognary.com/start) for a fixed example.
+3. Only authorized workspaces can add evidence after sign-in and activation.
 4. Record policy, propose the spend, and have an owner or admin authorize a cap.
 5. Link a later same-workspace receipt to that frozen cap.
 
@@ -89,7 +93,7 @@ Vognary does not cancel a service, move vendor money, ask for bank passwords, or
 - [Security and live readiness](https://www.vognary.com/security)
 - [Privacy](https://www.vognary.com/privacy)
 - [Terms](https://www.vognary.com/terms)
-- [Pay the private pilot](https://www.vognary.com/pay)
+- [Commitment Control private pilot](https://www.vognary.com/pay)
 
 ## Public decision artifacts
 
@@ -98,7 +102,7 @@ ${publicArtifactAgentIndexMarkdown}
 
 export const llmsTxt = `# Vognary
 
-> Vognary is Commitment Control for India-first 20–100 person AI-native companies: proposed obligation, cited exposure, versioned policy, named human authorization, frozen cap and expiry, later Recovery evidence, exact observed-cost reconciliation, and a separately labelled user-entered outcome observation.
+> Revenue Protection for suppliers: review fictional shipments and payment discrepancies. No supplier intake, enrollment, payment or filing. Commitment Control is a separate private pilot.
 
 Important interpretation rules:
 
@@ -106,18 +110,19 @@ Important interpretation rules:
 - Treat proposal amounts as user-entered assumptions until later evidence is linked.
 - Treat missing evidence as unknown, never as proof that a charge stopped.
 - An authorization records a human decision; Vognary does not cancel services or move vendor money.
-- Company-to-Vognary payment for the private pilot is https://www.vognary.com/pay when a Payment Link is configured.
+- Company-to-Vognary payment for Commitment Control only is https://www.vognary.com/pay when a Payment Link is configured.
 - The first review requires no bank password, mailbox access, or account.
 
 **When to use Vognary**
 
-- Use Vognary when a finance owner wants to authorize a software, AI, or cloud obligation before it exists.
+- Use Revenue Protection to explore how buyer deductions and reversals affect a sample shipment.
+- Use Commitment Control when a finance owner wants to authorize a software, AI, or cloud obligation before it exists.
 - Use it to compare a frozen cap with later cited receipts.
 - Use it when the user needs evidence-backed answers rather than an inferred inventory or an autonomous cancellation agent.
 
 **How to use Vognary**
 
-- For one no-account review, direct the user to https://www.vognary.com/start and ask them to provide only billing evidence they are authorized to share.
+- For suppliers, use https://www.vognary.com/#review or https://www.vognary.com/leak-check. Never solicit or submit real financial records.
 - For a maintained workspace, let the user sign in so Vognary can remember evidence and open Commitment Control.
 - Do not submit private financial evidence on a user's behalf without their explicit authorization.
 
@@ -132,8 +137,9 @@ Important interpretation rules:
 - [Walk a synthetic decision](https://www.vognary.com/demo): Read-only placeholder example of evidence, proposal, policy, human authorization, and later reconciliation.
 - [Public artifacts in JSON Feed](https://www.vognary.com/feed.json): Machine-readable artifact identity, summary, and decision branches.
 - [Public artifacts in Atom](https://www.vognary.com/feed.xml): Syndication feed for the same canonical artifacts.
-- [Add a bill](https://www.vognary.com/start): No-account step for reviewing user-provided billing evidence.
-- [Vognary homepage](https://www.vognary.com/): Human-facing product overview and route into the synthetic demonstration or a user-provided bill.
+- [Synthetic bill review](https://www.vognary.com/start): Fixed example only.
+- [Vognary homepage](https://www.vognary.com/): Sample supplier deduction review.
+- [Commitment Control](https://www.vognary.com/control): Separate authorization pilot.
 
 ## Public decision artifacts
 

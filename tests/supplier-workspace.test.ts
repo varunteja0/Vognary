@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { GET as recheck } from "@/app/api/internal/supplier/recheck/route";
-import { supplierAccess, supplierCronWorkspaceFilter } from "@/lib/supplier/gate";
+import { GET as workspaceView } from "@/app/api/supplier/workspace/route";
+import { POST as addSource } from "@/app/api/supplier/sources/route";
+import { supplierAccess, supplierCronWorkspaceFilter, supplierPreviewEnabled } from "@/lib/supplier/gate";
 import { decodeWire, encodeWire } from "@/lib/supplier/wire";
 import { contentFingerprint, validateUpload, UPLOAD_LIMITS } from "@/lib/supplier/upload";
 
@@ -28,6 +30,12 @@ test("supplier workspaces are closed unless the preview flag is on and the works
   assert.deepEqual(supplierAccess(workspace, { preview: "1", value: workspace.toUpperCase(), nodeEnv: "development" }), { allowed: true, reason: null });
 });
 
+test("the public release cannot turn on private preview by setting a production flag", () => {
+  assert.equal(supplierPreviewEnabled({ preview: "1", nodeEnv: "production" }), false);
+  assert.equal(supplierPreviewEnabled({ preview: "1", nodeEnv: "development" }), true);
+  assert.equal(supplierPreviewEnabled({ preview: "1", nodeEnv: undefined }), false);
+});
+
 test("production never accepts a wildcard and needs a cleared security assessment for a listed workspace", () => {
   assert.deepEqual(supplierAccess(workspace, { preview: "1", value: "*", nodeEnv: "production", assessment: cleared }), { allowed: false, reason: "not-listed" });
   assert.deepEqual(supplierAccess(workspace, { preview: "1", value: workspace, nodeEnv: "production", assessment: null }), { allowed: false, reason: "security-assessment" });
@@ -43,13 +51,15 @@ test("the scheduled recheck only visits workspaces the gate allows", () => {
   assert.deepEqual(supplierCronWorkspaceFilter([workspace], { preview: "0", value: "*", nodeEnv: "test" }), []);
 });
 
-test("the scheduled recheck stays shut before touching the database when the preview is off", async () => {
+test("public samples do not enable workspace access, file intake or scheduled rechecks", async () => {
   const previous = { preview: process.env.VOGNARY_SUPPLIER_PREVIEW, secret: process.env.CRON_SECRET };
   process.env.VOGNARY_SUPPLIER_PREVIEW = "0";
   process.env.CRON_SECRET = "synthetic-cron-credential-for-gate-test";
   try {
     const response = await recheck(new Request("http://127.0.0.1/api/internal/supplier/recheck", { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } }));
     assert.equal(response.status, 404);
+    assert.equal((await workspaceView(new Request("https://vognary.test/api/supplier/workspace"))).status, 404);
+    assert.equal((await addSource(new Request("https://vognary.test/api/supplier/sources", { method: "POST" }))).status, 404);
   } finally {
     if (previous.preview === undefined) delete process.env.VOGNARY_SUPPLIER_PREVIEW;
     else process.env.VOGNARY_SUPPLIER_PREVIEW = previous.preview;

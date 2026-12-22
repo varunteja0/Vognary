@@ -114,9 +114,22 @@ constraints because violating them destroys the upside.
 
 Prior-generation material lives only in `docs/archive/`. Treat it as history, not instructions.
 
+### Founder decision recorded 2026-12-22 — Revenue Protection leads
+
+Revenue Protection for suppliers is the lead public product. This supersedes older
+company-positioning instructions, not the safeguards or the separate Control
+contract below. At reconciliation, a supplier deciding whether to challenge a
+deduction must be able to trace the open amount to the shipment, receipt and
+reversals. An open amount is neither confirmed debt nor a recovery.
+
+The authorized release is **public synthetic examples only**. No supplier data
+intake, enrollment, payment, buyer action or production workspace activation.
+Commitment Control remains separate at `/control`; its pilot terms never apply
+to suppliers. Make it work remains unproven until a real customer outcome.
+
 ### 0.1 Founder scope freeze — amended 2026-09-01 (Commitment Control)
 
-**Commitment Control replaces Commitment Intelligence as the company direction.** Recovery remains the evidence and reconciliation foundation; the product moves one step earlier, before a new obligation is created.
+**Commitment Control replaces Commitment Intelligence for the authorization pilot.** Recovery remains the evidence and reconciliation foundation; the product moves one step earlier, before a new obligation is created.
 
 > **Vognary records a proposed obligation and intended outcome, shows cited existing exposure, records who approved what limit and expiry, and later checks observed cost and a clearly labelled outcome observation against that decision.**
 
@@ -213,7 +226,7 @@ independent release evidence retain their separate permissions and gates.
 
 ---
 
-## 1. One-line identity (every feature must serve this)
+## 1. Commitment Control pilot identity
 
 > **Decide what the company may commit to before the obligation exists, then prove the outcome against the frozen authorization.**
 

@@ -1113,7 +1113,10 @@ test("all three policy statuses read as policy context, never as an authorizatio
 
 test("all six observed verdicts render without false success or failure language", async ({ page }) => {
   const verdicts = ["MATCHED", "WITHIN_CAP", "OVER_CAP", "CURRENCY_MISMATCH", "CANNOT_EVALUATE", "AUTHORIZATION_EXPIRED"] as const;
-  const fullCapDecision = { ...decision, action: "APPROVE" as const, approvedCapMinor: decision.expectedAmountMinor };
+  const fullCapDecision = {
+    ...decision, action: "APPROVE" as const, approvedCapMinor: decision.expectedAmountMinor,
+    authorizationExpiresOn: "2026-09-30",
+  };
   await signIn(page);
   await mockWorkspace(page, {
     brief: {
@@ -1159,7 +1162,7 @@ test("all six observed verdicts render without false success or failure language
   await expect(page.getByText(/\bfailed\b|\bviolation\b|\bsuccess\b/i)).toHaveCount(0);
   await expect(page.getByText("The frozen cap never changes. A later observation is appended below it, whatever it shows.")).toBeVisible();
   // The authorization is printed once, above the cap line, whatever any later
-  // observation shows: five observations must not reprint five caps.
+  // observation shows: six observations must not reprint six caps.
   await expect(page.getByText("Frozen cap", { exact: true })).toHaveCount(1);
   await expect(page.getByText("Frozen before", { exact: true })).toHaveCount(1);
   await expectNoSeriousAxeViolations(page);

@@ -137,7 +137,7 @@ export type LeakReport = {
   numberOnlyMatches: number;
   /** Records linked through a PO, GRN, bank narration or a unique amount match. */
   inferredLinks: number;
-  /** How far the payment records reach. With no dates at all, they are taken as current on asOf. */
+  /** Undated credits affect balances but never establish how far the statement reaches. */
   coverage: { paymentsThrough: string | null; datesMissing: boolean };
 };
 
@@ -450,7 +450,7 @@ export function runLeakCheck(records: readonly LeakRecord[], settings: LeakSetti
   const payments = sorted.filter(record => record.kind === "payment");
   const datesMissing = payments.length > 0 && payments.every(record => !record.date);
   for (const record of payments) {
-    const date = datesMissing ? settings.asOf : record.date;
+    const date = record.date;
     if (!date) continue;
     paymentsThrough = later(paymentsThrough, date);
     const party = record.buyer ? partyKey(record.buyer) : "";
@@ -529,8 +529,8 @@ export function runLeakCheck(records: readonly LeakRecord[], settings: LeakSetti
       add({
         type: "tax-check", tone: "yellow", category: "tax", amount: taxNet - usualTax,
         facts: facts({ billed, cut: taxNet, allowed: usualTax, basisPoints: rule.basisPoints, law: rule.law, section: rule.section, reason: taxCuts[0]?.reason }),
-        title: "Tax cut is more than usual on goods",
-        detail: `The buyer cut ${formatRupees(taxNet)} as tax. On goods, buyers usually withhold ${formatPercent(rule.basisPoints)} under section ${rule.section} of the ${rule.law}, which is ${formatRupees(usualTax)} here. The extra ${formatRupees(taxNet - usualTax)} needs a reason.`,
+        title: "Check the tax deduction",
+        detail: `The buyer recorded ${formatRupees(taxNet)} as tax. That is ${formatRupees(taxNet - usualTax)} above a ${formatPercent(rule.basisPoints)} comparison amount of ${formatRupees(usualTax)}. These records cannot confirm the applicable rate or taxable amount.`,
         action: "Ask the buyer which section they deducted under, and for the TDS certificate. Check your Form 26AS or AIS before disputing.",
         deadline: null, sources: [...lineSources, ...taxCuts.map(c => c.source)],
       }, ":excess");
@@ -626,8 +626,8 @@ export function runLeakCheck(records: readonly LeakRecord[], settings: LeakSetti
         add({
           type: "tax-check", tone: "yellow", category: "tax", amount: unexplained,
           facts: facts({ billed, paid, gap: unexplained, allowed: usualTax, basisPoints: rule.basisPoints, law: rule.law, section: rule.section }),
-          title: "Probably tax withheld (TDS)",
-          detail: `Billed ${formatRupees(billed)}, paid ${formatRupees(paid)}. The ${formatRupees(unexplained)} difference fits the ${formatPercent(rule.basisPoints)} buyers withhold on goods under section ${rule.section} of the ${rule.law}. It is not counted as missing.`,
+          title: "Check for tax withheld (TDS)",
+          detail: `Billed ${formatRupees(billed)}, paid ${formatRupees(paid)}. The ${formatRupees(unexplained)} gap is within the ${formatPercent(rule.basisPoints)} comparison range${rule.section ? ` for section ${rule.section}` : ""}. These records cannot confirm whether TDS applies. The gap is not counted as missing.`,
           action: "Check that it shows in your Form 26AS or AIS. If it does not, ask the buyer for the TDS certificate.",
           deadline: null, sources: [...lineSources, ...paymentSources],
         });

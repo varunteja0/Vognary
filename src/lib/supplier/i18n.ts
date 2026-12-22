@@ -127,7 +127,7 @@ const en = {
   nothingMissing: "Nothing is missing right now.",
   toCheckToo: "more to check",
   cantTellYet: "Add your payments to finish the check.",
-  unverifiedToo: "can’t be checked until you add later payments",
+  unverifiedToo: "is unverified. Check payment dates and invoice references.",
   doThisFirst: "Do this first",
   chaseThis: "Chase this",
   allHaveCases: "Every finding has a case. Follow up on the ones waiting for the buyer.",
@@ -140,7 +140,7 @@ const en = {
   buyer: "Buyer",
   invoice: "Invoice",
   whatToDo: "What to do",
-  noFindings: "Nothing to chase. Every invoice matches what the buyer received, cut and paid.",
+  noFindings: "No differences found in the available records.",
   casesLead: "A case stays open until the buyer answers. Money that comes back later is found in your next payment file.",
   needsYou: "Needs you",
   waitingBuyer: "Waiting for the buyer",
@@ -365,7 +365,7 @@ const hi: Record<UiKey, string> = {
   nothingMissing: "अभी कोई पैसा गायब नहीं।",
   toCheckToo: "और जाँचना है",
   cantTellYet: "जाँच पूरी करने के लिए भुगतान की फ़ाइल जोड़ें।",
-  unverifiedToo: "की जाँच बाद के भुगतान जोड़ने तक नहीं हो सकती",
+  unverifiedToo: "की पुष्टि नहीं हुई है। भुगतान की तारीख और इनवॉइस नंबर जाँचें।",
   doThisFirst: "पहले यह करें",
   chaseThis: "इसे वसूलें",
   allHaveCases: "हर गड़बड़ी का मामला खुला है। खरीदार के जवाब वाले मामले देखें।",
@@ -378,7 +378,7 @@ const hi: Record<UiKey, string> = {
   buyer: "खरीदार",
   invoice: "इनवॉइस",
   whatToDo: "क्या करें",
-  noFindings: "वसूलने को कुछ नहीं। हर इनवॉइस खरीदार की रसीद, कटौती और भुगतान से मेल खाता है।",
+  noFindings: "उपलब्ध रिकॉर्ड में कोई फ़र्क नहीं मिला।",
   casesLead: "खरीदार के जवाब तक मामला खुला रहता है। बाद में लौटा पैसा आपकी अगली भुगतान फ़ाइल में मिल जाता है।",
   needsYou: "आपकी ज़रूरत",
   waitingBuyer: "खरीदार के जवाब का इंतज़ार",
@@ -520,7 +520,6 @@ const pct = (bp: number | undefined) => (bp === undefined ? "" : formatPercent(b
 function hindi(finding: Finding): { title: string; detail: string; action: string } {
   const f = finding.facts;
   const caveat = f.unlinked ? ` ${R(f.unlinked)} के भुगतान या कटौती किसी इनवॉइस से नहीं जुड़े। वे इसका हिस्सा हो सकते हैं, इसलिए सिर्फ़ ${R(finding.amount)} गिना गया।` : "";
-  const law = f.section && f.law ? `${f.law} की धारा ${f.section}` : "आयकर क़ानून";
   const amount = R(finding.amount);
   const cat = HI_CATEGORY[finding.category ?? "other"];
   const reason = f.reason ? ` (“${f.reason}”)` : "";
@@ -580,13 +579,13 @@ function hindi(finding: Finding): { title: string; detail: string; action: strin
     case "tax-check":
       return f.cut !== undefined
         ? {
-          title: "माल पर आम से ज़्यादा टैक्स कटा",
-          detail: `खरीदार ने टैक्स के नाम पर ${R(f.cut)} काटे। माल पर आम तौर पर ${law} के तहत ${pct(f.basisPoints)} यानी ${R(f.allowed ?? BigInt(0))} कटता है। ज़्यादा ${amount} का कारण चाहिए।`,
+          title: "टैक्स की कटौती जाँचें",
+          detail: `खरीदार ने टैक्स के नाम पर ${R(f.cut)} काटे। यह तुलना के लिए रखे गए ${pct(f.basisPoints)} यानी ${R(f.allowed ?? BigInt(0))} से ${amount} ज़्यादा है। इन रिकॉर्ड से सही दर की पुष्टि नहीं होती।`,
           action: "खरीदार से धारा और TDS सर्टिफ़िकेट माँगें। आपत्ति से पहले अपना Form 26AS या AIS देखें।",
         }
         : {
           title: "शायद टैक्स (TDS) कटा",
-          detail: `बिल ${R(f.billed ?? BigInt(0))}, भुगतान ${R(f.paid ?? BigInt(0))}। ${amount} का फ़र्क ${law} के तहत माल पर कटने वाले ${pct(f.basisPoints)} टैक्स जितना है। इसे गायब नहीं गिना।`,
+          detail: `बिल ${R(f.billed ?? BigInt(0))}, भुगतान ${R(f.paid ?? BigInt(0))}। ${amount} का फ़र्क तुलना के लिए रखी ${pct(f.basisPoints)} की सीमा में है। TDS की पुष्टि नहीं हुई है। इसे गायब नहीं गिना।`,
           action: "देखें कि यह आपके Form 26AS या AIS में दिखता है। न दिखे तो खरीदार से TDS सर्टिफ़िकेट माँगें।",
         };
     case "overpaid":

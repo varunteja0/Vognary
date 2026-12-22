@@ -24,20 +24,22 @@ const display = Bricolage_Grotesque({
   display: "optional",
 });
 
+const title = "Vognary - Revenue Protection for suppliers";
+const description = "Check short payments and buyer deductions against sample invoices, receipts and reversals. Try the review without uploading files or signing in.";
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.vognary.com"),
   applicationName: "Vognary",
   title: {
-    default: "Vognary - Commitment Control for India-first AI companies",
+    default: title,
     template: "%s - Vognary",
   },
-  description:
-    "Vognary is Commitment Control for India-first 20–100 person AI-native companies: propose the spend, see cited exposure and policy, then a named human freezes a cap.",
+  description,
   keywords: [
-    "Commitment Control",
-    "software authorizations",
-    "recurring vendor commitments",
-    "human-approved spend",
+    "Supplier revenue protection",
+    "short payments",
+    "buyer deductions",
+    "invoice reconciliation",
     "Vognary",
   ],
   authors: [{ name: "Vognary" }],
@@ -59,15 +61,11 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "Vognary",
     url: "/",
-    title: "Vognary - Commitment Control for India-first AI companies",
-    description:
-      "Vognary is Commitment Control for India-first 20–100 person AI-native companies: propose the spend, see cited exposure and policy, then a named human freezes a cap.",
+    title, description,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Vognary - Commitment Control for India-first AI companies",
-    description:
-      "Vognary is Commitment Control for India-first 20–100 person AI-native companies: propose the spend, see cited exposure and policy, then a named human freezes a cap.",
+    title, description,
   },
 };
 

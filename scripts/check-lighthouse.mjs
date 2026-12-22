@@ -13,6 +13,8 @@ const serverPath = new URL("../.next/standalone/server.js", import.meta.url);
 // measured separately in the signed-in capture run rather than faked here.
 const routes = [
   { path: "/", categories: ["performance", "accessibility", "best-practices", "seo"] },
+  { path: "/control", categories: ["performance", "accessibility", "best-practices", "seo"] },
+  { path: "/leak-check", categories: ["performance", "accessibility", "best-practices"] },
   { path: "/demo", categories: ["performance", "accessibility", "best-practices"] },
   { path: "/start", categories: ["performance", "accessibility", "best-practices"] },
   { path: "/pay", categories: ["performance", "accessibility", "best-practices"] },

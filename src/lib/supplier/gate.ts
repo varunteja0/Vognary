@@ -18,6 +18,13 @@ type GateOptions = {
 
 const local = (nodeEnv: string | undefined) => nodeEnv === "development" || nodeEnv === "test";
 
+/** The public release is fixed examples only, even if a preview flag was inherited. */
+export function supplierPreviewEnabled(options: GateOptions = {}) {
+  const preview = Object.hasOwn(options, "preview") ? options.preview : process.env.VOGNARY_SUPPLIER_PREVIEW;
+  const nodeEnv = Object.hasOwn(options, "nodeEnv") ? options.nodeEnv : process.env.NODE_ENV;
+  return preview === "1" && local(nodeEnv);
+}
+
 function parseIds(value: string) {
   const entries = value.split(",").map(entry => entry.trim().toLowerCase()).filter(Boolean);
   return entries.every(entry => workspaceUuid.test(entry)) ? new Set(entries) : null;

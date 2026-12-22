@@ -96,7 +96,8 @@ access or lifecycle evidence. No new provider research round is the unblocker.
 
 - The source action performs one initial page after organization selection.
   Durable continuation is handled by the authenticated worker. Vercel is
-  configured to invoke it hourly at minute 15. A completed source next becomes
+  configured in `vercel.json` for one daily invocation at 02:15 UTC (07:45 IST).
+  Actual delivery may vary within the hour on Hobby. A completed source next becomes
   eligible after 24 hours; this is not real-time monitoring. Hosting-plan cron
   availability and actual scheduler delivery require production verification.
 - A worker claims at most three connections, performs at most two bounded

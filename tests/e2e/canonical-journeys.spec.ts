@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 test("canonical product entry keeps forwarding unavailable without seeded data", async ({ page }) => {
   const failures = collectRuntimeFailures(page);
-  await page.goto("/");
+  await page.goto("/control");
   await expect(page.getByRole("heading", { level: 1, name: "Vognary" })).toBeVisible();
   await expect(page.getByText(/Receipt forwarding is not active in this deployment/i)).toHaveCount(0);
   // The evidence path is offered, and the record that needs a human is present.
@@ -27,7 +27,7 @@ test("legacy mode URLs are crawlable tombstones without demo records", async ({ 
 
 test("mobile production entry keeps the authorization action focused and bounded", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/");
+  await page.goto("/control");
   const initial = await pageMetrics(page);
   expect(initial.visibleControls).toBeLessThanOrEqual(8);
   // The landing now carries the working authorization record itself, so it is

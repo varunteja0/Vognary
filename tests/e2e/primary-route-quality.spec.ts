@@ -10,6 +10,8 @@ type PrimaryRoute = {
 
 const primaryRoutes: PrimaryRoute[] = [
   { label: "landing", path: "/", public: true },
+  { label: "sample ledger", path: "/leak-check", public: true },
+  { label: "control", path: "/control", public: true },
   { label: "demo", path: "/demo", public: true },
   { label: "start", path: "/start", public: true },
   { label: "signed app", path: "/app", resolvedPath: /\/login\?next=(?:%2F|\/)app$/, public: false },

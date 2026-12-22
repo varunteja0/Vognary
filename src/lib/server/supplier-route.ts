@@ -12,7 +12,7 @@ import { rejectCrossSiteMutation } from "@/lib/server/request-security";
 import { readCurrentSession } from "@/lib/server/session";
 import { SupplierError } from "@/lib/server/supplier-store";
 import { getWorkspaceMembership } from "@/lib/server/workspace-store";
-import { supplierAccess } from "@/lib/supplier/gate";
+import { supplierAccess, supplierPreviewEnabled } from "@/lib/supplier/gate";
 import { decodeWire, encodeWire } from "@/lib/supplier/wire";
 import type { SupplierWorkspace } from "@/lib/supplier/workspace-types";
 
@@ -27,12 +27,13 @@ type Options = { namespace: string; limit: number; windowMs: number; role: Suppl
 const json = (body: unknown, status: number) => Response.json(body, { status, headers: NO_STORE });
 
 /**
- * The checks every supplier route runs, in order: same-site, rate limit, signed in, database ready,
+ * The checks every supplier route runs, in order: same-site, preview enabled, rate limit, signed in, database ready,
  * workspace allowed into the preview, and role. A workspace outside the preview gets 404, never a hint.
  */
 export async function runSupplierRoute(request: Request, options: Options, handler: (context: SupplierRouteContext) => Promise<Response>): Promise<Response> {
   const crossSite = rejectCrossSiteMutation(request);
   if (crossSite) return crossSite;
+  if (!supplierPreviewEnabled()) return json({ error: "Not found." }, 404);
   const limit = await rateLimit(request, { namespace: options.namespace, limit: options.limit, windowMs: options.windowMs });
   if (!limit.allowed) return rateLimitExceeded(limit);
   const session = await readCurrentSession(request);

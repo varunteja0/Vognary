@@ -33,7 +33,7 @@ function primaryFor(pathname: string): PrimaryCommand {
   // Home's hero already owns this exact command. A second filled button for the
   // same destination gives the first screen two primaries and no hierarchy, so
   // here the header keeps the shortcut but yields the emphasis.
-  if (pathname === "/") return { href: "/demo", label: "Review the request", quiet: true };
+  if (pathname === "/control") return { href: "/demo", label: "Review the request", quiet: true };
   return { href: "/demo", label: "Review the request" };
 }
 

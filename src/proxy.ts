@@ -11,6 +11,7 @@ const publicPagePaths = new Set([
   "/brand",
   "/about",
   "/contact",
+  "/control",
   "/security",
   "/privacy",
   "/terms",
@@ -67,7 +68,7 @@ const retiredModeHtml = `<!doctype html>
 export function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
-  if (process.env.VOGNARY_SUPPLIER_PREVIEW === "1") {
+  if (process.env.NODE_ENV === "development" && process.env.VOGNARY_SUPPLIER_PREVIEW === "1") {
     if (pathname === "/") return NextResponse.rewrite(new URL("/shortages", request.url));
     if (pathname === "/demo" || pathname === "/start" || pathname === "/pay") {
       return NextResponse.redirect(new URL(pathname === "/pay" ? "/#pilot" : "/#review", request.url));

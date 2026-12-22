@@ -17,6 +17,8 @@ const publicSurfaces = [
   "src/app/not-found.tsx",
   "src/app/app/layout.tsx",
   "src/app/launch-landing.tsx",
+  "src/app/control/page.tsx",
+  "src/app/shortages/supplier-landing.tsx",
   "src/app/shortages/page.tsx",
   "src/app/shortages/review.ts",
   "src/app/shortages/review-desk.tsx",

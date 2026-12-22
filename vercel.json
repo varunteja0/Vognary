@@ -17,7 +17,7 @@
     },
     {
       "path": "/api/internal/zoho-books/due/run",
-      "schedule": "15 * * * *"
+      "schedule": "15 2 * * *"
     }
   ]
 }

@@ -1,4 +1,4 @@
-# CONTINUE HERE — live handoff (2026-12-21)
+# CONTINUE HERE — live handoff (2026-12-22)
 
 > **Operating sequence: Make it work. Make it perfect. Make it fast. Make it cheap.**
 > **Strategy rule: Take smart risks. Do not play safe.** Pursue asymmetric,
@@ -10,9 +10,32 @@
 > Loop WPs: [`docs/execution/phase-b-loop-shipping.md`](execution/phase-b-loop-shipping.md).
 > History: [`docs/execution/scoreboard.md`](execution/scoreboard.md) and `docs/archive/`.
 
-## 2026-12-21 — Supplier engine trust fixes; committed on `supplier/revenue-protection`
+## 2026-12-22 — Revenue Protection leads with sample records only
 
 **THIS BLOCK IS THE ONLY LIVE INSTRUCTION.**
+
+**Scoreboard row:** Business validation and distribution (Make it work; no score change)
+**Loop step:** reconciliation
+
+**WHAT IS TRUE**
+- `git fetch origin main` confirmed the previous supplier work reached `main` at `6f309e3`. The founder authorized this follow-up on `main` in `varunteja0/Vognary` only, after local checks.
+- The founder chose a public sample-only release. `/` and `/shortages` demonstrate a deduction, signed receipt and partial reversal. `/leak-check` shows only fictional source rows in production. The separate Control offer remains at `/control` and `/pay`.
+- `src/lib/supplier/gate.ts` restricts the private preview to development and tests. Undated credits reduce balances without establishing statement coverage. The current withholding comparison is a clue, not a statutory determination (`tests/supplier-scenarios.test.ts`).
+- `vercel.json` now schedules Zoho daily. Both dependency audit checks returned zero findings and `npm run ci:database` passed 320 tests on disposable PostgreSQL 16. Local results do not attest the hosted deployment; verify Actions and Vercel against the exact `main` SHA.
+
+**WHAT IS NOT TRUE**
+- The prior push is not pending. The failed deployment of `6f309e3` did not ship these changes.
+- No supplier price, trial, real-data accuracy, recovery, commercial hosting clearance, assurance approval or paid demand is established. The Control purchase does not authorize supplier intake.
+
+**NEXT HUMAN ACTIONS:**
+1. Confirm commercial hosting ([Vercel terms §4](https://vercel.com/legal/terms#hobby-plan)), legal terms, consent and independent assessment with retest before real data.
+2. Observe suppliers making the dispute decision on the sample. Confirm willingness to pay and approve supplier terms separately. Validate actual exports only after clearance.
+
+**HARD STOP:** No real supplier records, production workspace, migration 0078 rollout, sales, buyer submissions or outbound outreach under this sample authorization.
+
+## 2026-12-21 — Supplier engine trust fixes; committed on `supplier/revenue-protection`
+
+> **SUPERSEDED 2026-12-22** — see the block above.
 
 **Scoreboard row:** Business validation and distribution (Make it perfect; no score change)
 **Loop step:** reconciliation

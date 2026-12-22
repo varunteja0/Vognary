@@ -56,7 +56,7 @@ test("an Excel workbook keeps Excel row numbers and reads date cells", async ({ 
   await page.getByLabel("Add what the buyer paid file").setInputFiles({
     name: "bank.xlsx",
     mimeType: xlsx,
-    buffer: book([["Invoice No", "Amount Paid"], ["XL-1", 25000]]),
+    buffer: book([["Invoice No", "Amount Paid", "Value Date"], ["XL-1", 25000, new Date(Date.UTC(2026, 10, 10))]]),
   });
   await expect(page.getByText("register.xlsx · 1 row")).toBeVisible();
   await page.getByRole("button", { name: "Check my files" }).click();
@@ -66,6 +66,21 @@ test("an Excel workbook keeps Excel row numbers and reads date cells", async ({ 
   await short.getByText(/^See proof/).click();
   await expect(short.getByRole("listitem").first()).toContainText("register.xlsx · row 4");
   await expect(short.getByRole("definition").filter({ hasText: "2026-10-01" })).toBeVisible();
+});
+
+test("an undated credit reduces the balance but cannot prove a short payment", async ({ page }) => {
+  await page.goto("/leak-check");
+  await page.getByLabel("Add what you billed file").setInputFiles({
+    name: "sales.csv", mimeType: "text/csv", buffer: Buffer.from("Invoice No,Invoice Date,Amount\nXL-1,01/10/2026,30000\n"),
+  });
+  await page.getByLabel("Add what the buyer paid file").setInputFiles({
+    name: "bank.csv", mimeType: "text/csv", buffer: Buffer.from("Invoice No,Amount Paid\nXL-1,25000\n"),
+  });
+  await page.getByRole("button", { name: "Check my files" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Can’t tell yet.");
+  await expect(page.getByText(/₹5,000 is unverified/)).toBeVisible();
+  await page.getByRole("button", { name: /Can’t tell yet/ }).click();
+  await expect(page.getByText("Payment dates missing")).toBeVisible();
 });
 
 test("own files are matched in the browser without sending them anywhere", async ({ page }) => {

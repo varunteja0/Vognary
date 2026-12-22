@@ -10,7 +10,7 @@ import {
   loadSupplierWorkspace,
   readDigestRecipients,
 } from "@/lib/server/supplier-store";
-import { supplierCronWorkspaceFilter } from "@/lib/supplier/gate";
+import { supplierCronWorkspaceFilter, supplierPreviewEnabled } from "@/lib/supplier/gate";
 import { indiaToday } from "@/lib/supplier/workspace-types";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
 /** Rechecks every allowed supplier workspace for today. The weekly email goes out on Mondays (India time), only when switched on. */
 async function run(request: Request) {
   // Supplier tables may not exist where the preview is off, so stop before any query.
-  if (process.env.VOGNARY_SUPPLIER_PREVIEW !== "1") return Response.json({ status: "not-found" }, { status: 404, headers });
+  if (!supplierPreviewEnabled()) return Response.json({ status: "not-found" }, { status: 404, headers });
   const limit = await rateLimit(request, { namespace: "supplier-recheck", limit: 10, windowMs: 60_000 });
   if (!limit.allowed) return rateLimitExceeded(limit);
   if (!isDatabaseConfigured()) return Response.json({ status: "not-configured", requiredEnv: ["DATABASE_URL"] }, { status: 501, headers });

@@ -2,7 +2,6 @@ import { buildReview } from "@/app/shortages/review";
 import { packetExample } from "@/lib/supplier/examples";
 
 export function GET(request: Request) {
-  if (process.env.VOGNARY_SUPPLIER_PREVIEW !== "1") return new Response(null, { status: 404 });
   const params = new URL(request.url).searchParams;
   const choice = params.get("choice");
   const key = params.get("case") ?? "";
