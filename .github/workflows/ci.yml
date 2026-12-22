@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       DATABASE_URL: postgresql://postgres:vognary_ci@127.0.0.1:5432/vognary_ci
@@ -49,6 +49,12 @@ jobs:
       - name: Audit all dependencies
         timeout-minutes: 7
         run: node scripts/check-dependency-audit.mjs
+      - name: Match backup and restore clients to the PostgreSQL 16 service
+        run: |
+          for tool in pg_dump pg_restore psql; do
+            "/usr/lib/postgresql/16/bin/$tool" --version | grep -E 'PostgreSQL\) 16\.'
+          done
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
       - run: npm run ci:database
         env:
           COMMITMENT_CONTROL_PILOT_WORKSPACE_IDS: "*"

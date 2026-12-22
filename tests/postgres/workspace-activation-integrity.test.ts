@@ -68,7 +68,7 @@ test("workspace activation is consent-gated, Home-rendered, unique, and never tr
     assert.equal(noPicturePayload.data.outcome, "deferred-no-picture");
     assert.equal(await activationCount(), 0);
     await pool.query(
-      `update consent_grants set withdrawn_at = now() where workspace_id = $1 and purpose = 'product-analytics-opt-in'`,
+      `update consent_grants set withdrawn_at = greatest(now(), granted_at) where workspace_id = $1 and purpose = 'product-analytics-opt-in'`,
       [workspaceId],
     );
 
@@ -326,7 +326,7 @@ test("activation writer refuses a withdrawn analytics consent", {
       scopes: ["privacy-safe-product-events"],
     });
     await pool.query(
-      `update consent_grants set withdrawn_at = now()
+      `update consent_grants set withdrawn_at = greatest(now(), granted_at)
        where workspace_id = $1 and user_id = $2 and purpose = 'product-analytics-opt-in'`,
       [workspaceId, ownerUserId],
     );
@@ -372,7 +372,7 @@ test("activation writer waits for concurrent consent withdrawal and then refuses
   try {
     await withdrawClient.query("begin");
     await withdrawClient.query(
-      `update consent_grants set withdrawn_at = now() where id = $1`,
+      `update consent_grants set withdrawn_at = greatest(now(), granted_at) where id = $1`,
       [consent.id],
     );
     let writerFinished = false;

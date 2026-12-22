@@ -153,6 +153,8 @@ Useful routes:
 
 ## Validation
 
+Use PostgreSQL 16 `pg_dump`, `pg_restore` and `psql` on `PATH` for the PostgreSQL 16 test service. Newer restore clients can emit `SET transaction_timeout`, which that server does not support. CI selects the versioned tools on Ubuntu 24.04.
+
 Before merge, run:
 
 ```bash

@@ -21,7 +21,9 @@
 - `git fetch origin main` confirmed the previous supplier work reached `main` at `6f309e3`. The founder authorized this follow-up on `main` in `varunteja0/Vognary` only, after local checks.
 - The founder chose a public sample-only release. `/` and `/shortages` demonstrate a deduction, signed receipt and partial reversal. `/leak-check` shows only fictional source rows in production. The separate Control offer remains at `/control` and `/pay`.
 - `src/lib/supplier/gate.ts` restricts the private preview to development and tests. Undated credits reduce balances without establishing statement coverage. The current withholding comparison is a clue, not a statutory determination (`tests/supplier-scenarios.test.ts`).
-- `vercel.json` now schedules Zoho daily. Both dependency audit checks returned zero findings and `npm run ci:database` passed 320 tests on disposable PostgreSQL 16. Local results do not attest the hosted deployment; verify Actions and Vercel against the exact `main` SHA.
+- `vercel.json` schedules Zoho daily. Both audits returned zero findings. Local results: 1,479 unit and 320 PostgreSQL tests passed, plus 100 public, 110 signed-in and 14 supplier-preview browser tests across separate configurations. Four optional signed-in cases were skipped. The production build, 21 route budgets and local smoke passed.
+- Vercel production deployment `8745800186` succeeded for `775491c`. On `www.vognary.com`, the synthetic review went from INR 2,000 to INR 500 open. The ledger exposed source rows and no inputs. `/protect`, `/protect/capture` and `/api/supplier/workspace` returned 404.
+- [CI for 775491c](https://github.com/varunteja0/Vognary/actions/runs/50956354674) passed both audits but failed database restores: the Ubuntu 26.04 client emitted `SET transaction_timeout` against PostgreSQL 16. The follow-up selects Ubuntu 24.04 and checks the PostgreSQL 16 tools. Verify Actions and Vercel against the exact follow-up SHA.
 
 **WHAT IS NOT TRUE**
 - The prior push is not pending. The failed deployment of `6f309e3` did not ship these changes.
